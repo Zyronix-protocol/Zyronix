@@ -22,6 +22,12 @@ jobs:
       - run: cargo build --locked -p zyronix-prover
       - run: bash scripts/ml-proof-smoke.sh target/debug/zyronix-prover
       - run: bash scripts/atlas-proof-smoke.sh target/debug/zyronix-prover
+      - run: cargo build --locked -p zyronix-bls-prover
+      - run: cargo build --locked --release --target wasm32v1-none -p zyronix-bls-verifier
+      - name: Check BLS12-381 release WASM resources
+        env:
+          ZYRONIX_BLS_WASM: ${{ github.workspace }}/target/wasm32v1-none/release/zyronix_bls_verifier.wasm
+        run: cargo test --locked -p zyronix-bls-verifier wasm_resources -- --ignored --nocapture
       - run: cargo build --release --target wasm32v1-none -p zyronix-contract --locked
       - run: sha256sum target/wasm32v1-none/release/zyronix_contract.wasm
       - name: Check independent native-curve WASM resource budgets

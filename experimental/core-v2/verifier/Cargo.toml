@@ -1,0 +1,18 @@
+[package]
+name = "zyronix-bls-verifier"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+soroban-sdk.workspace = true
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+zyronix-bls-prover = { path = "../prover" }
+rand = "0.8"
+hex = "0.4"
