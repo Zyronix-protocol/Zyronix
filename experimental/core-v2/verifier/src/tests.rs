@@ -106,7 +106,10 @@ fn check(wasm: Option<&[u8]>) {
     let mut non_subgroup = [0u8; 96];
     non_subgroup[95] = 2;
     bad.a = BytesN::from_array(&e, &non_subgroup);
-    assert!(!matches!(client.try_verify(&key, &bad, &inputs), Ok(Ok(true))));
+    assert!(!matches!(
+        client.try_verify(&key, &bad, &inputs),
+        Ok(Ok(true))
+    ));
     e.ledger().set_network_id(PUBLIC_NETWORK_ID);
     assert!(!client.verify(&key, &proof, &inputs));
     e.ledger().set_network_id([0x33; 32]);
