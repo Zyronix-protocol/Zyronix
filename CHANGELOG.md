@@ -2,6 +2,8 @@
 
 ## Unreleased — experimental development
 
+- Added a Core V2 integration guide with evidence labels, local BLS proof generation, exact public inputs, the historical revoked Testnet certificate and pinned-gate consumer rules; corrected the stale capability-gate deployment statement.
+
 - Add cross-language public proof package preflight with explicit curve/relation, metric bounds and canonical wire encodings. Structural inspection only; no new certification capability.
 
 - Replaced the documentation-first homepage with a verification workspace that generates Groth16 evaluation proofs locally, prepares Testnet certification with Freighter, checks subject-bound certificates and navigates the registry.
