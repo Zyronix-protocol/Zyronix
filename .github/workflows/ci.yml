@@ -23,6 +23,8 @@ jobs:
       - run: bash scripts/ml-proof-smoke.sh target/debug/zyronix-prover
       - run: bash scripts/atlas-proof-smoke.sh target/debug/zyronix-prover
       - run: cargo build --locked -p zyronix-bls-prover
+      - run: python3 -m venv /tmp/zyronix-bls-verify && /tmp/zyronix-bls-verify/bin/python -m pip install -r experimental/core-v2/requirements.txt
+      - run: ZYRONIX_VERIFY_PYTHON=/tmp/zyronix-bls-verify/bin/python bash experimental/core-v2/smoke.sh target/debug/zyronix-bls-prover
       - run: cargo build --locked --release --target wasm32v1-none -p zyronix-bls-verifier
       - name: Check BLS12-381 release WASM resources
         env:

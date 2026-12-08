@@ -17,3 +17,11 @@ The CLI supports describe, setup, commitments and prove. The evaluation JSON con
 Four initial constraint tests passed on LAUGHTER; the remote device stopped responding during the host build. The integrated branch requires CI confirmation. No deployment or production claims. Profile admission, on-chain context binding, subject certification, policy semantics, independent proof verification and ceremony review remain required.
 
 References: [CAP-0059](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0059.md), [BN254 scope](../../docs/adr/0001-bn254-demo-scope.md).
+
+## Independent verifier
+
+    python3 -m venv .venv-verify
+    .venv-verify/bin/python -m pip install -r experimental/core-v2/requirements.txt
+    ZYRONIX_VERIFY_PYTHON="$PWD/.venv-verify/bin/python" bash experimental/core-v2/smoke.sh target/debug/zyronix-bls-prover
+
+The smoke test generates fresh local setup and salts, a threshold proof, tests rejection of an unsatisfied threshold, and independently checks the public package with py_ecc. No private key or witness is exported from the temporary work directory. These checks await CI confirmation.

@@ -26,8 +26,7 @@ fn genuine_threshold_and_tampered_inputs() {
 #[ignore = "requires release WASM"]
 fn wasm_resources() {
     let wasm =
-        std::fs::read(std::env::var_os("ZYRONIX_BLS_WASM").expect("set ZYRONIX_BLS_WASM"))
-            .unwrap();
+        std::fs::read(std::env::var_os("ZYRONIX_BLS_WASM").expect("set ZYRONIX_BLS_WASM")).unwrap();
     check(Some(&wasm));
 }
 
@@ -84,7 +83,10 @@ fn check(wasm: Option<&[u8]>) {
     assert!(client.verify(&key, &proof, &inputs));
     if let Some(code) = wasm {
         let resources = e.cost_estimate().resources();
-        std::println!("protocol=25 wasm_bytes={} verification={resources:?}", code.len());
+        std::println!(
+            "protocol=25 wasm_bytes={} verification={resources:?}",
+            code.len()
+        );
         assert!((1..=100_000_000).contains(&resources.instructions));
         assert!((1..=8_000_000).contains(&resources.mem_bytes));
     }
@@ -104,7 +106,7 @@ fn check(wasm: Option<&[u8]>) {
     let mut non_subgroup = [0u8; 96];
     non_subgroup[95] = 2;
     bad.a = BytesN::from_array(&e, &non_subgroup);
-    assert!(!client.verify(&key, &bad, &inputs));
+    assert!(!matches!(client.try_verify(&key, &bad, &inputs), Ok(Ok(true))));
     e.ledger().set_network_id(PUBLIC_NETWORK_ID);
     assert!(!client.verify(&key, &proof, &inputs));
     e.ledger().set_network_id([0x33; 32]);

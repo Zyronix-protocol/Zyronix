@@ -186,7 +186,9 @@ fn setup_witness() -> AtlasWitness {
     }
 }
 
-pub fn setup(rng: &mut (impl RngCore + CryptoRng)) -> Result<ProvingKey<Bls12_381>, SynthesisError> {
+pub fn setup(
+    rng: &mut (impl RngCore + CryptoRng),
+) -> Result<ProvingKey<Bls12_381>, SynthesisError> {
     let c = AtlasCircuit::new(&setup_witness(), Fr::from(0u64), 1)
         .map_err(|_| SynthesisError::Unsatisfiable)?;
     Groth16::<Bls12_381>::generate_random_parameters_with_reduction(c, rng)

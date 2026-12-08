@@ -39,7 +39,10 @@ fn g1(e: &Env, p: BytesN<96>) -> Option<G1Affine> {
         return None;
     }
     let point = G1Affine::from_bytes(p);
-    e.crypto().bls12_381().g1_is_in_subgroup(&point).then_some(point)
+    e.crypto()
+        .bls12_381()
+        .g1_is_in_subgroup(&point)
+        .then_some(point)
 }
 
 fn g2(e: &Env, p: BytesN<192>) -> Option<G2Affine> {
@@ -47,7 +50,10 @@ fn g2(e: &Env, p: BytesN<192>) -> Option<G2Affine> {
         return None;
     }
     let point = G2Affine::from_bytes(p);
-    e.crypto().bls12_381().g2_is_in_subgroup(&point).then_some(point)
+    e.crypto()
+        .bls12_381()
+        .g2_is_in_subgroup(&point)
+        .then_some(point)
 }
 
 const PUBLIC_NETWORK_ID: [u8; 32] = [
@@ -102,7 +108,10 @@ impl BlsVerifier {
         }
         let acc = bls.g1_msm(points, scalars);
         let neg_a = bls.g1_mul(&a, &Fr::from_u256(r.sub(&U256::from_u32(e, 1))));
-        Some(bls.pairing_check(vec![e, neg_a, alpha, acc, c], vec![e, b, beta, gamma, delta]))
+        Some(bls.pairing_check(
+            vec![e, neg_a, alpha, acc, c],
+            vec![e, b, beta, gamma, delta],
+        ))
     }
 }
 
