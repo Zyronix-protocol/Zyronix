@@ -2,6 +2,8 @@
 
 ## Unreleased — experimental development
 
+- Added an unsigned BLS release manifest (source commit, pinned toolchain, input and WASM digests), a Cargo.lock CycloneDX inventory and CI WASM size budgets; canonicalised the experiment lockfile order.
+
 - Add cross-language public proof package preflight with explicit curve/relation, metric bounds and canonical wire encodings. Structural inspection only; no new certification capability.
 
 - Replaced the documentation-first homepage with a verification workspace that generates Groth16 evaluation proofs locally, prepares Testnet certification with Freighter, checks subject-bound certificates and navigates the registry.
