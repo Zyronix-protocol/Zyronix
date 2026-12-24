@@ -1,6 +1,6 @@
 # Zyronix developer workspace
 
-The browser workspace contains nine routes: overview, studio, verify, registry, dashboard, artifacts, history, account and privacy. The existing reference proof/signing workflow is preserved. The dashboard explicitly distinguishes recorded receipt data from live RPC reads and does not evaluate policy. A Freighter account selection is memory-only wallet access, not a login session or authorization.
+The browser workspace contains thirteen routes: overview, studio, verify, registry, dashboard, core-v2, challenges, artifacts, passports, delegation, history, account and privacy. The [challenges view](challenges-v2.md#studio) prepares experimental Core V2 round transitions on Testnet. The existing reference proof/signing workflow is preserved. The dashboard explicitly distinguishes recorded receipt data from live RPC reads and does not evaluate policy. A Freighter account selection is memory-only wallet access, not a login session or authorization.
 
 ## Run
 
@@ -20,7 +20,7 @@ Select the expected relation independently, then choose public vk.json and evalu
 
 ## Privacy
 
-Wallet access uses Freighter on Testnet; signing remains explicit and independently checks the selected account and network. No server sessions, passwords or signing keys are requested. The privacy page clears selected file controls, proof output, unsigned transaction state, local account and artifact display. This is not guaranteed memory erasure or wallet permission revocation. Public blockchain history cannot be erased by the browser. Use synthetic data with legacy BN254 and unreviewed BLS experiments.
+Wallet access uses Freighter on Testnet; signing remains explicit and independently checks the selected account and network. No server sessions, passwords or signing keys are requested. The privacy page clears challenge secrets and reviews, selected file controls, proof output, unsigned transaction state, local account and artifact display. This is not guaranteed memory erasure or wallet permission revocation. Public blockchain history cannot be erased by the browser. Use synthetic data with legacy BN254 and unreviewed BLS experiments.
 
 ## Next gates
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## Challenge authoring in Studio
+
+- Added the `/#challenges` view to inspect a Core V2 round and to create,
+  commit, reveal, submit, finish or cancel against an issuer and WASM hash the
+  user pins. It simulates and shows an unsigned envelope; Freighter signing
+  needs a second confirmation. Experimental and Stellar Testnet only, for
+  source-account authorization. See
+  [challenges](docs/challenges-v2.md#studio).
+
 ## Transaction results in the history index
 
 - When `getEvents` omits the call success flag, index sync now looks up the
