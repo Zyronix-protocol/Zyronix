@@ -3,12 +3,12 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import {
-  downloadSample, importProof, isolatedContext, launch, openCertification, origin, receipt, says,
-  syntheticRegistry, syntheticWallet,
+  downloadSample, importProof, isolatedContext, launch, openCertification, origin, otherContract, receipt, says,
+  syntheticRegistry, syntheticRound, syntheticWallet,
 } from './synthetic-testnet.mjs';
 
-const views = ['overview', 'studio', 'verify', 'registry', 'dashboard', 'core-v2', 'artifacts', 'passports',
-  'delegation', 'history', 'account', 'privacy'];
+const views = ['overview', 'studio', 'verify', 'registry', 'dashboard', 'core-v2', 'challenges', 'artifacts',
+  'passports', 'delegation', 'history', 'account', 'privacy'];
 const axeSource = await readFile(new URL(import.meta.resolve('axe-core')), 'utf8');
 await mkdir('dist/browser-review/downloads', { recursive: true });
 const browser = await launch();
@@ -90,7 +90,7 @@ async function keyboard() {
   assert.equal((await focused(page)).id, 'proof-status');
   assert.deepEqual(context.pageErrors, []);
   await context.close();
-  console.log('PASS keyboard: eleven workspace routes move focus to their heading with a visible indicator; ' +
+  console.log('PASS keyboard: twelve workspace routes move focus to their heading with a visible indicator; ' +
     'sample, download and re-import work by keyboard.');
 }
 
@@ -185,14 +185,63 @@ async function labelsContrastReflow() {
   await audit(page, 'RPC failure');
   assert.deepEqual(context.pageErrors, []);
   await context.close();
-  console.log('PASS axe and reflow: labelled controls on twelve views; no automated WCAG A/AA violations (including ' +
+  console.log('PASS axe and reflow: labelled controls on thirteen views; no automated WCAG A/AA violations (including ' +
     'contrast) at 390/1280 px and no overflow at 320/390/768/1280 px for views and proof, review and error states.');
+}
+
+/** Challenge inspection and review by keyboard, then the populated, review and error states. */
+async function challenges() {
+  const context = await isolatedContext(browser, { bypassCSP: true, reducedMotion: 'reduce' });
+  const wallet = await syntheticWallet(context);
+  const page = await context.newPage();
+  const rpc = await syntheticRegistry(page);
+  const proof = JSON.parse(await readFile('tools/verify/fixtures/bls-atlas16/vector.json', 'utf8'));
+  const round = await syntheticRound(proof, { issuer: otherContract, curator: wallet.address, subject: wallet.address });
+  rpc.challenge = round.state();
+  await page.goto(origin + '/#challenges');
+  const field = name => page.locator(`#challenge-form [name="${name}"]`);
+  for (const [name, value] of Object.entries({ source: wallet.address, round: round.id, issuer: otherContract,
+    issuerWasm: receipt.wasm_sha256 })) await field(name).fill(value);
+  const press = async locator => {
+    await tabTo(page, locator);
+    await focusVisible(page);
+    await page.keyboard.press('Enter');
+  };
+  await field('task').focus();
+  await press(page.locator('#challenge-form-prepare'));
+  await says(page, 'challenge-form-status', /Round inspected/);
+  assert.equal((await focused(page)).id, 'challenge-form-status');
+  await audit(page, 'challenge inspection');
+  await press(page.getByRole('button', { name: 'Commit a model' }));
+  assert.equal(await field('task').inputValue(), 'commit');
+  assert.equal((await focused(page)).name, 'round', 'the chosen transition takes focus to its form');
+  await field('model').fill(round.model);
+  await field('model').press('Enter');
+  await says(page, 'challenge-form-status', /Simulation passed/);
+  assert.equal((await focused(page)).id, 'challenge-form-status');
+  await audit(page, 'challenge review');
+  await press(page.locator('#challenge-form-cancel'));
+  assert.equal((await focused(page)).id, 'challenge-form-prepare', 'cancelling returns focus');
+  for (const task of ['create', 'reveal', 'submit']) {
+    await field('task').selectOption(task);
+    await audit(page, 'challenge ' + task + ' form');
+  }
+  rpc.fault = { getLedgerEntries: 'http' };
+  await field('task').selectOption('inspect');
+  await page.locator('#challenge-form-prepare').click();
+  await says(page, 'challenge-form-status', /./, 'bad');
+  await audit(page, 'challenge RPC failure');
+  assert.deepEqual(context.pageErrors, []);
+  await context.close();
+  console.log('PASS challenges: keyboard inspection and review; no axe violations or overflow in form, ' +
+    'populated, review and error states.');
 }
 
 try {
   await keyboard();
   await focusManagement();
   await labelsContrastReflow();
+  await challenges();
 } finally {
   await browser.close();
 }
