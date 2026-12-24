@@ -26,7 +26,7 @@
   </header>
   <nav class="shell workspace-nav" aria-label="Workspace tools">
     <a href="#studio">Proof Studio</a><a href="#verify">Verify</a><a href="#registry">Registry</a>
-    <a href="#dashboard">Dashboard</a><a href="#core-v2">Core V2</a><a href="#artifacts">Artifacts</a>
+    <a href="#dashboard">Dashboard</a><a href="#core-v2">Core V2</a><a href="#challenges">Challenges</a><a href="#artifacts">Artifacts</a>
     <a href="#passports">Passports</a><a href="#delegation">Delegation</a><a href="#history">History</a><a href="#account">Account</a><a href="#privacy">Privacy</a>
   </nav>
   <main id="main" class="shell" tabindex="-1">
@@ -168,6 +168,59 @@
         <ol class="challenge-timeline" id="challenge-timeline" role="list" aria-label="Recorded challenge transactions" hidden></ol>
       </section>
       <div class="workflow"><a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/challenges-v2.md"><h2>Atlas</h2><p>Commit-before-reveal challenge with recorded synthetic Testnet evidence.</p><span>Challenge documentation</span></a><a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/veil-metrics.md"><h2>Veil</h2><p>Offline experimental precision, recall and F1 threshold proofs.</p><span>Metric relations</span></a><a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/capability-gate.md"><h2>Sentinel</h2><p>Pinned policy consumer demonstrated on Testnet. Experimental agent passport contract merged.</p><span>Integration guide</span></a></div>
+    </section>
+    <section id="challenges" class="view" aria-labelledby="challenges-title" hidden>
+      <div class="pagehead"><h1 id="challenges-title">Benchmark challenges</h1><p>Inspect a Core V2 round or prepare its next transition. Experimental and Stellar Testnet only, with a development setup: use synthetic data. Scores are benchmark thresholds, never live inference.</p></div>
+      <div class="studio-grid">
+        <form id="challenge-form" class="panel form-stack" autocomplete="off" spellcheck="false">
+          <label>Task<select name="task"><option value="inspect">Inspect round</option><option value="create">Create round</option><option value="commit">Commit a model</option><option value="reveal">Reveal the benchmark</option><option value="submit">Submit a proof</option><option value="finish">Finish the round</option><option value="cancel">Cancel the round</option></select></label>
+          <label>Source account<input name="source" required maxlength="56" placeholder="G… curator, subject or reader"></label>
+          <label data-challenge-tasks="inspect commit reveal submit finish cancel">Round ID<input name="round" required maxlength="64"></label>
+          <label data-challenge-tasks="inspect">Subject to look up (optional)<input name="subject" maxlength="56" placeholder="G…"></label>
+          <div class="form-stack" data-challenge-tasks="create">
+            <p>The source account is the curator. The seal is computed on this device; only the seal is put on-chain.</p>
+            <button id="challenge-form-generate" class="button" type="button">Generate random salt and opening</button>
+            <label>Round salt (public)<input name="round_salt" required maxlength="64"></label>
+            <label>Commit deadline ledger<input name="commit_end" required inputmode="numeric" maxlength="10"></label>
+            <label>Reveal deadline ledger<input name="reveal_end" required inputmode="numeric" maxlength="10"></label>
+            <label>Submission deadline ledger<input name="submit_end" required inputmode="numeric" maxlength="10"></label>
+          </div>
+          <div class="form-stack" data-challenge-tasks="create reveal">
+            <p>Keep these two values private until the reveal. Zyronix does not store them: save them yourself, or the round cannot be revealed. Leaving this view clears them.</p>
+            <label>Benchmark commitment (private until reveal)<input name="benchmark" type="password" required maxlength="64"></label>
+            <label>Opening (secret until reveal)<input name="opening" type="password" required maxlength="64"></label>
+            <label class="check"><input name="reveal-secrets" type="checkbox" value="yes"> Show both values</label>
+          </div>
+          <label class="check" data-challenge-tasks="create"><input name="saved" type="checkbox" value="yes" required> I saved the benchmark commitment and opening</label>
+          <label class="check" data-challenge-tasks="reveal"><input name="publish" type="checkbox" value="yes" required> Publish both: preparing sends them to the Testnet RPC, and submitting records them permanently</label>
+          <label data-challenge-tasks="commit">Model commitment<input name="model" required maxlength="64"></label>
+          <div class="form-stack" data-challenge-tasks="submit">
+            <p>Prove against this round’s nonce first (inspect with your subject address). Choose the public proof file only, never a witness or proving key.</p>
+            <label>Admitted profile ID<input name="profile" required maxlength="64"></label>
+            <label>Public proof file (JSON)<input name="proof" type="file" required accept="application/json,.json"></label>
+          </div>
+          <label data-challenge-tasks="create commit reveal submit finish cancel">Maximum fee in stroops<input name="cap" required type="number" min="1" max="10000000" value="1000000"></label>
+          <h2>Pin the issuer</h2><p>Use an address and executable hash you trust independently, not ones sent with a proof.</p>
+          <label>Core V2 issuer<input name="issuer" required maxlength="56" placeholder="C…"></label>
+          <label>Issuer WASM hash<input name="issuerWasm" required maxlength="64"></label>
+          <button id="challenge-form-prepare" class="button primary" type="submit">Inspect on Testnet</button>
+        </form>
+        <div class="panel output form-stack"><h2>Round and review</h2>
+          <p id="challenge-form-status" role="status" tabindex="-1" class="status"></p>
+          <dl id="challenge-form-checks" class="facts" hidden></dl>
+          <dl id="challenge-form-facts" class="facts" hidden></dl>
+          <div id="challenge-form-actions" class="actions" role="group" aria-label="Available transitions" hidden></div>
+          <ul id="challenge-form-unavailable" class="reasons" aria-label="Unavailable transitions" hidden></ul>
+          <div id="challenge-form-review" class="form-stack" hidden>
+            <label>Unsigned envelope (XDR)<input id="challenge-form-xdr" readonly></label>
+            <p>Signing is optional. You can copy the envelope and sign elsewhere. Submission spends a Testnet fee.</p>
+            <button id="challenge-form-confirm" type="button" class="button primary">Sign and submit with Freighter</button>
+            <button id="challenge-form-cancel" type="button" class="button">Cancel and clear review</button>
+          </div>
+          <a id="challenge-form-link" target="_blank" rel="noopener noreferrer" hidden>Inspect transaction on Stellar Expert</a>
+          <a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/challenges-v2.md">Challenge protocol and limits</a>
+        </div>
+      </div>
     </section>
     <section id="passports" class="view" aria-labelledby="passports-title" hidden>
       <div class="pagehead"><h1 id="passports-title">Agent passports</h1><p>Inspect a pinned Testnet registry, check current validity, or prepare a scoped passport operation.</p></div>
