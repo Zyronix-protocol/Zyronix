@@ -229,7 +229,8 @@ Horizon, `record` and `consume` do.
 needed: several independent hardware-held signers, a threshold that no one holder meets (for example
 3 of 5), medium and high thresholds set so that both contract authorization and signer changes need
 the quorum, and the master key weight at zero. Soroban then enforces the account's signature
-threshold on `require_auth`. This repository contains no such account and no test of one.
+threshold on `require_auth`. A [2-of-3 drill](multisig-admin.md) exercises such an account with
+disposable keys on a local chain; no production account exists.
 
 **Recovery and rotation.** While a quorum remains, replace a lost or suspect signer with a
 `set_options` transaction on the account; the contract address and admin address do not change. Keep
@@ -274,9 +275,10 @@ current demo scripts set other values.
 - Two `current_behaviour_...` tests record that the admin can admit a disabled profile's key again
   under another digest. They document a limitation, not a guarantee.
 
-`mock_auths` stands in for the account's signature check. There is **no** test of a multisignature
-admin account, its thresholds or signer rotation, and none of these cases runs against release WASM
-or a live network. The multisignature and recovery design therefore remains untested.
+`mock_auths` stands in for the account's signature check, and none of these cases runs against
+release WASM or a live network. The [multisignature drill](multisig-admin.md) covers thresholds,
+signer replacement and emergency disablement with release WASM on a disposable local chain. It has
+not been run on Testnet, and the recorded drill in the production gate is still outstanding.
 
 ## Specialist review plan
 

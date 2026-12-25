@@ -1,5 +1,13 @@
 # Changelog
 
+## Multi-signature administrator drill
+
+- Added a [recovery drill](docs/multisig-admin.md) for a Core V2 issuer
+  administered by a 2-of-3 classic account: admission, signer replacement,
+  emergency revocation and disablement, and the unrecoverable cases. An offline
+  checker verifies its receipt. Recorded on a disposable local chain only, not
+  on Testnet. No contract changed.
+
 ## Circuit fingerprints for Core V2 provenance
 
 - The BLS prover now reports a digest of each circuit's constraint matrices.
