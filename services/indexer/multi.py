@@ -1,7 +1,9 @@
 """Coordinator over isolated, pinned event databases. Discovery is never authorization."""
 import argparse
 import base64
+import hmac
 import json
+import os
 import re
 import sqlite3
 import sys
@@ -10,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from health import assert_privacy_safe, multi_operational_health
 from review_trace import trace
 from api import connect_readonly, snapshot
 from indexer import (DEFAULT_LOOKUPS, EVENT_PROFILES, MAX_LOOKUPS, Gap, Indexer, event_ledger,
@@ -248,6 +251,10 @@ OPENAPI = {
         "/v1/health": {"get": {"summary": "Indexer checkpoint health (not authorization)",
                                 "responses": {"200": {"description": "Checkpoints present without gaps"},
                                               "503": {"description": "Missing checkpoint or retention gap"}}}},
+        "/v1/ops/health": {"get": {"summary": "Read-only privacy-safe operational health across configured databases",
+                                    "responses": {"200": {"description": "All databases ok"},
+                                                  "401": {"description": "Missing or invalid operational bearer token when configured"},
+                                                  "503": {"description": "One or more databases degraded or unhealthy"}}}},
         "/v1/contracts": {"get": {"summary": "Trusted contract registry and independent checkpoints"}},
         "/v1/network/status": {"get": {"summary": "Indexer lag and retention gaps"}},
         "/v1/openapi.json": {"get": {"summary": "OpenAPI document"}},
@@ -269,6 +276,10 @@ def dispatch(config, target):
     if parsed.path == "/v1/health" and not parsed.query:
         report = status(config)
         return (200 if report["healthy"] else 503), report
+    if parsed.path == "/v1/ops/health" and not parsed.query:
+        report = multi_operational_health(config)
+        assert_privacy_safe(report)
+        return (200 if report["status"] == "ok" else 503), report
     if parsed.path in ("/v1/contracts", "/v1/network/status") and not parsed.query:
         report = status(config)
         return 200, report if parsed.path.endswith("status") else {"contracts": report["contracts"],
@@ -296,7 +307,7 @@ def dispatch(config, target):
     return 200, events(config, resource_kinds=RESOURCE_KINDS.get(parsed.path), **args)
 
 
-def server_for(config, host="127.0.0.1", port=8788):
+def server_for(config, host="127.0.0.1", port=8788, ops_token=None):
     if host != "127.0.0.1":
         raise ValueError("Discovery server is loopback-only")
     status(config)  # Fail startup if a database is missing or mismatched.
@@ -336,7 +347,14 @@ def server_for(config, host="127.0.0.1", port=8788):
                 try:
                     if len(self.path) > 2048:
                         raise ValueError("Request target too long")
-                    code, body = dispatch(config, self.path)
+                    if urlsplit(self.path).path == "/v1/ops/health" and ops_token is not None:
+                        provided = self.headers.get("Authorization", "")
+                        if not hmac.compare_digest(provided, f"Bearer {ops_token}"):
+                            code, body = 401, {"error": "ops_auth_required"}
+                        else:
+                            code, body = dispatch(config, self.path)
+                    else:
+                        code, body = dispatch(config, self.path)
                 except (ValueError, UnicodeError) as exc:
                     code, body = 400, {"error": "invalid_request", "message": str(exc)}
                 except (sqlite3.Error, RuntimeError, KeyError, OSError):

@@ -448,7 +448,8 @@ class NexusTest(unittest.TestCase):
             self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 1)
         migrated = Nexus(legacy, self.origin)
         with migrated.store.transaction() as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
+            self.assertEqual(db.execute("SELECT auth_epoch FROM deployment WHERE singleton = 1").fetchone()[0], 1)
             self.assertEqual(db.execute("SELECT name FROM projects").fetchone()[0], "Legacy Project")
             self.assertEqual(db.execute("SELECT account FROM memberships").fetchone()[0], key.public_key)
             self.assertEqual(db.execute("SELECT count(*) FROM agent_heads").fetchone()[0], 0)

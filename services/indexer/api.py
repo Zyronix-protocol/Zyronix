@@ -1,7 +1,9 @@
 """Local read-only HTTP API for indexed Zyronix history, not an authorization oracle."""
 import argparse
+import hmac
 import json
 import mimetypes
+import os
 import shutil
 import re
 import sqlite3
@@ -10,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from health import assert_privacy_safe, indexer_operational_health
 from indexer import EVENT_PROFILES, history_filter
 
 EVENT_ID = r"[0-9]{19}-[0-9]{10}"
@@ -24,6 +27,10 @@ OPENAPI = {
         "/v1/health": {"get": {"summary": "Index readability and continuity", "responses": {
             "200": {"description": "Readable index without a continuity gap"},
             "503": {"description": "Unreadable index, or a recorded continuity gap"}}}},
+        "/v1/ops/health": {"get": {"summary": "Read-only privacy-safe operational health metrics (lag, gaps, sync age, lookups, DB size, write errors)", "responses": {
+            "200": {"description": "Operational health is ok"},
+            "401": {"description": "Missing or invalid operational bearer token when configured"},
+            "503": {"description": "Degraded or unhealthy index"}}}},
         "/v1/status": {"get": {"summary": "Pinned contract, network, event profile and indexed range",
                                "responses": {"200": {"description": "Index status (authoritative is always false)"}}}},
         "/v1/events": {"get": {
@@ -82,7 +89,7 @@ def snapshot(db):
     }
 
 
-def dispatch(db, target):
+def dispatch(db, target, *, db_path=None):
     parsed = urlsplit(target)
     grant_path = re.fullmatch(r"/v1/delegations/([0-9a-f]{64})", parsed.path)
     if grant_path:
@@ -107,7 +114,7 @@ def dispatch(db, target):
                                    "action": action, "tx_hash": tx}
                                   for eid, ledger, kind, subject, _, _, action, tx in rows],
                      "authoritative": False}
-    if parsed.path not in ("/v1/status", "/v1/events", "/v1/delegations", "/v1/reviews", "/v1/health", "/v1/openapi.json"):
+    if parsed.path not in ("/v1/status", "/v1/events", "/v1/delegations", "/v1/reviews", "/v1/health", "/v1/ops/health", "/v1/openapi.json"):
         return 404, {"error": "not_found"}
     query = parse_qs(parsed.query, keep_blank_values=True, max_num_fields=len(EVENT_PARAMS))
     if parsed.path not in ("/v1/events", "/v1/delegations", "/v1/reviews"):
@@ -115,6 +122,10 @@ def dispatch(db, target):
             raise ValueError(f"{parsed.path} accepts no query parameters")
         if parsed.path == "/v1/openapi.json":
             return 200, OPENAPI
+        if parsed.path == "/v1/ops/health":
+            report = indexer_operational_health(db, db_path)
+            assert_privacy_safe(report)
+            return (200 if report["status"] == "ok" else 503), report
         status = snapshot(db)
         if parsed.path == "/v1/health":
             healthy = status["gap"] is None
@@ -175,7 +186,7 @@ def dispatch(db, target):
     return 200, {"status": status, "events": events, "next_cursor": next_cursor}
 
 
-def server_for(path, host="127.0.0.1", port=8787, site=None):
+def server_for(path, host="127.0.0.1", port=8787, site=None, ops_token=None):
     if host != "127.0.0.1":
         raise ValueError("workspace server is loopback-only")
     root = Path(site).resolve() if site is not None else None
@@ -242,9 +253,14 @@ def server_for(path, host="127.0.0.1", port=8787, site=None):
                 if root is not None and not parsed.path.startswith("/v1/"):
                     self.serve_site()
                     return
+                if parsed.path == "/v1/ops/health" and ops_token is not None:
+                    provided = self.headers.get("Authorization", "")
+                    if not hmac.compare_digest(provided, f"Bearer {ops_token}"):
+                        self.send_json(401, {"error": "ops_auth_required"})
+                        return
                 with closing(connect_readonly(path)) as db:
                     db.execute("BEGIN")
-                    status, body = dispatch(db, self.path)
+                    status, body = dispatch(db, self.path, db_path=Path(path))
             except ValueError as exc:
                 status, body = 400, {"error": "invalid_request", "message": str(exc)}
             except (sqlite3.Error, RuntimeError, KeyError):
@@ -263,9 +279,11 @@ def main():
     parser.add_argument("--db", required=True)
     parser.add_argument("--port", type=int, default=8787)
     parser.add_argument("--site", help="optional generated website directory for same-origin history")
+    parser.add_argument("--ops-token-env", help="environment variable holding bearer token for /v1/ops/health")
     args = parser.parse_args()
+    ops_token = os.environ.get(args.ops_token_env) if args.ops_token_env else None
     # Deliberately bind loopback only. Public access needs an authenticated/rate-limited reverse proxy.
-    with server_for(args.db, port=args.port, site=args.site) as server:
+    with server_for(args.db, port=args.port, site=args.site, ops_token=ops_token) as server:
         print(f"Zyronix read-only history API on http://127.0.0.1:{server.server_port}", flush=True)
         try:
             server.serve_forever()

@@ -5,7 +5,7 @@ import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 class Store:
@@ -65,6 +65,18 @@ class Store:
             db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             self.validate(db)
             yield db
+
+
+def current_auth_epoch(db) -> int:
+    row = db.execute("SELECT auth_epoch FROM deployment WHERE singleton = 1").fetchone()
+    if row is None:
+        raise sqlite3.DatabaseError("Nexus deployment configuration missing")
+    return int(row[0])
+
+
+def bump_auth_epoch(db) -> int:
+    db.execute("UPDATE deployment SET auth_epoch = auth_epoch + 1 WHERE singleton = 1")
+    return current_auth_epoch(db)
 
 
 def audit(db, now, actor, action, *, org=None, target=None, role=None):

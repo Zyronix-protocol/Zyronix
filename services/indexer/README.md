@@ -184,3 +184,68 @@ The API opens SQLite in read-only mode and binds to loopback only. Both API and 
 ## Serve the local developer workspace
 
 After `npm run site:build`, run `python3 services/indexer/api.py --db /path/to/events.db --site dist/site --port 3001` from repository root. The optional site directory is served on loopback with the existing read-only API. No authentication or public hosting is provided. The browser history view reports gaps and never performs authorization from indexed data.
+
+## Operational health, alerts, and tested restore (#85)
+
+### Read-only operational health interface
+
+Both the single-contract API (`api.py`) and the multi-contract coordinator (`multi.py`) expose a read-only, privacy-safe operational endpoint:
+
+- `GET /v1/ops/health` (returns HTTP 200 when `status == "ok"`, HTTP 503 when `"degraded"` or `"unhealthy"`, and HTTP 401 when `--ops-token-env` is configured and the `Authorization: Bearer <token>` header is missing or invalid).
+- CLI equivalent:
+
+```sh
+python services/indexer/health.py --indexer-db /path/to/events.db [--nexus-db /path/to/nexus.db]
+python services/indexer/health.py --config /path/to/contracts.json
+```
+
+Both interfaces open SQLite with `?mode=ro` and `PRAGMA query_only=ON`. They never mutate state, run migrations, advance cursors, or create sessions/challenges.
+
+#### Health response schema (`zyronix-ops-health-v1`)
+
+| Field | Unit / type | Semantics |
+| --- | --- | --- |
+| `status` | `"ok" \| "degraded" \| "unhealthy"` | Overall operational state (`unhealthy` on any recorded gap, `degraded` if never synced) |
+| `read_only` | boolean (`true`) | Confirms no database writes occurred |
+| `authoritative` | boolean (`false`) | Indexer health is never on-chain authorization |
+| `indexer.indexed_through_ledger` | integer \| `null` | Last committed ledger sequence (`null` if never synced) |
+| `indexer.observed_latest_ledger` | integer \| `null` | Latest RPC tip observed during sync |
+| `indexer.lag_ledgers` | ledgers (integer \| `null`) | `max(0, observed_latest_ledger - indexed_through_ledger)` |
+| `indexer.gap_detected` | boolean | Whether a sticky continuity gap is recorded |
+| `indexer.gap_count` | integer | Number of databases with a recorded gap |
+| `indexer.gap_kind` | string \| `null` | `"testnet_reset"`, `"retention_gap"`, `"conflict"`, `"unrecoverable_gap"`, or `null` |
+| `indexer.last_sync_at_unix` | Unix seconds \| `null` | UTC timestamp of last committed sync (`null` on legacy DBs before first sync) |
+| `indexer.seconds_since_last_sync` | seconds \| `null` | Elapsed time since `last_sync_at_unix` |
+| `indexer.failed_lookups` | count \| `null` | Cumulative failed `getTransaction` lookup attempts (`null` if untracked) |
+| `indexer.unresolved_lookups` | count \| `null` | Distinct event `tx_hash` rows still lacking a final `SUCCESS`/`FAILED` result |
+| `indexer.db_size_bytes` | bytes \| `null` | Combined size of `.db`, `-wal`, and `-shm` files |
+| `indexer.write_errors` | count \| `null` | Recorded SQLite write errors (`null` on legacy DBs where untracked) |
+
+#### Privacy guarantee
+
+`/v1/ops/health` and `health.py` expose **only aggregate operational metrics**. They contain no wallet addresses (`G...`), contract addresses (`C...`), session identifiers, challenge identifiers, organization identifiers, or tenant data, enforced by `health.assert_privacy_safe()`.
+
+### Alert rules and operator response
+
+Portable self-hosted alert rules are defined in `ops/monitoring/alerts.yml` and evaluated locally without paid services by `services/indexer/alerts.py`:
+
+- **`ZyronixIndexerStalled`** (warning, 5m): fires when `lag_ledgers > 50` or `seconds_since_last_sync > 300`. Inspect RPC connectivity, indexer logs, and `last_sync_at_unix`; resume bounded sync once RPC recovers. Clears automatically once lag and sync age return within bounds.
+- **`ZyronixIndexerUnrecoverableGap`** (critical, 1m): fires when `gap_detected == true` and `gap_kind != "testnet_reset"`. Preserve the database as evidence, inspect source-chain history, reconcile events, and initialize a verified database without skipping missing ledgers.
+- **`ZyronixStellarTestnetReset`** (critical, 1m): fires when `gap_kind == "testnet_reset"` (network passphrase change, ledger height regression, or checkpoint ledger hash divergence). Treat as a network reset, archive the pre-reset database, verify post-reset contract IDs, and initialize fresh databases from a post-reset retained ledger.
+- **`ZyronixLowDiskSpaceWarning` / `ZyronixLowDiskSpaceCritical`** (warning < 20% or < 1 GiB; critical < 10% or < 256 MiB): inspect `db_size_bytes`, back up to a separate volume, and expand storage. Never auto-delete active `.db`, `-wal`, or `-shm` files.
+
+### Consistent backup, restore, and automated drills
+
+Use SQLite's online backup API (safe with WAL mode and active writers) rather than copying live database files directly:
+
+```sh
+python services/indexer/ops.py backup --source /path/to/events.db --dest /path/to/backups/events.backup.db
+python services/indexer/ops.py restore --backup /path/to/backups/events.backup.db --dest /path/to/restored/events.db --contract C... --events core-v2
+```
+
+`ops.py restore` refuses to overwrite an existing database, verifies `PRAGMA integrity_check` and pinned `contract`/`network`/`events` metadata, preserves the synchronization cursor (`first`, `last`, `hash`), and never clears a recorded gap.
+
+Automated drills (executed by `.github/workflows/ops-monitoring-restore.yml` or an authorized operator):
+
+- `python ops/drills/backup_restore_drill.py` — exercises concurrent synthetic writes on both Indexer and Nexus databases during online backup, restores to new paths, verifies SQLite integrity, verifies Nexus session/challenge invalidation, resumes indexing across RPC interruption without losing or duplicating events, and checks Testnet reset detection.
+- `python ops/drills/alert_demo.py` — stops and recovers a deterministic local RPC double and verifies activation and clearance of all four alert conditions.

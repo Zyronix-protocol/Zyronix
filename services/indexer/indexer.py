@@ -7,6 +7,7 @@ import re
 import sqlite3
 import struct
 import sys
+import time
 import urllib.request
 from contextlib import closing
 
@@ -15,6 +16,10 @@ TESTNET = "Test SDF Network ; September 2015"
 
 class Gap(RuntimeError):
     """Continuity cannot be established. Use a new database or restore history."""
+
+    def __init__(self, message, kind="unrecoverable_gap"):
+        super().__init__(message)
+        self.kind = kind
 
 
 def symbol(name):
@@ -258,7 +263,7 @@ def history_filter(certificate, after, kind, subject, *, has_subject=True):
 
 
 class Indexer:
-    def __init__(self, db, contract, network=TESTNET, events="v1"):
+    def __init__(self, db, contract, network=TESTNET, events="v1", *, clock=time.time):
         if not re.fullmatch(r"C[A-Z2-7]{55}", contract):
             raise ValueError("Expected a Stellar contract StrKey")
         if events not in EVENT_PROFILES:
@@ -268,6 +273,7 @@ class Indexer:
         self.network = network
         self.events = events
         self.kinds = EVENT_PROFILES[events]
+        self.clock = clock
         db.executescript("""
             CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS events (
@@ -290,6 +296,10 @@ class Indexer:
                 if existing is not None and existing != value:
                     raise ValueError(f"Database {key} mismatch; use a separate database")
                 self.put(key, value)
+            if self.get("write_errors") is None:
+                self.put("write_errors", "0")
+            if self.get("failed_lookups") is None:
+                self.put("failed_lookups", "0")
             db.execute("CREATE INDEX IF NOT EXISTS events_subject ON events(subject,id)")
             db.execute("CREATE INDEX IF NOT EXISTS events_cert_id ON events(certificate,id)")
             db.execute("CREATE INDEX IF NOT EXISTS events_passport_id ON events(passport,id)")
@@ -352,6 +362,14 @@ class Indexer:
             f"SELECT payload FROM events{where} ORDER BY id LIMIT ?", (*values, limit))
         return [json.loads(row[0]) for row in rows]
 
+    def _record_write_error(self):
+        try:
+            with self.db:
+                current = int(self.get("write_errors") or "0")
+                self.put("write_errors", str(current + 1))
+        except sqlite3.Error:
+            pass
+
     def sync(self, rpc, start=None, window=100, limit=100):
         if not 1 <= window <= 10000 or not 1 <= limit <= 10000:
             raise ValueError("window and limit must be 1..10000")
@@ -365,6 +383,11 @@ class Indexer:
             self.db.rollback()
             with self.db:
                 self.put("gap", str(exc))
+                self.put("gap_kind", exc.kind)
+            raise
+        except sqlite3.Error:
+            self.db.rollback()
+            self._record_write_error()
             raise
         except BaseException:
             self.db.rollback()
@@ -396,6 +419,9 @@ class Indexer:
                 result = ("UNKNOWN", None, None)
             counts[{"SUCCESS": "success", "FAILED": "failed"}.get(result[0], "unknown")] += 1
             with self.db:
+                if result[0] not in ("SUCCESS", "FAILED"):
+                    failed = int(self.get("failed_lookups") or "0")
+                    self.put("failed_lookups", str(failed + 1))
                 self.db.execute(
                     "INSERT INTO tx_results VALUES (?,?,?,?,(SELECT COALESCE(MAX(attempt),0)+1 FROM tx_results))"
                     " ON CONFLICT(tx_hash) DO UPDATE SET status=excluded.status, ledger=excluded.ledger,"
@@ -407,9 +433,9 @@ class Indexer:
 
     def _sync(self, rpc, start, window, limit):
         if self.get("gap"):
-            raise Gap(self.get("gap"))
+            raise Gap(self.get("gap"), kind=self.get("gap_kind") or "unrecoverable_gap")
         if rpc("getNetwork")["passphrase"] != self.network:
-            raise Gap("RPC network passphrase changed")
+            raise Gap("RPC network passphrase changed", kind="testnet_reset")
         health = rpc("getHealth")
         if health["status"] != "healthy":
             raise RuntimeError("RPC is not healthy")
@@ -422,20 +448,26 @@ class Indexer:
             last = int(last)
             if start is not None and start != last + 1:
                 raise ValueError("Existing checkpoint controls start ledger")
-            if last < oldest or last > latest:
-                raise Gap(f"Checkpoint {last} outside RPC retention [{oldest},{latest}]")
+            if last > latest:
+                raise Gap(f"Checkpoint {last} exceeds RPC latest ledger {latest}; possible Testnet reset",
+                          kind="testnet_reset")
+            if last < oldest:
+                raise Gap(f"Checkpoint {last} outside RPC retention [{oldest},{latest}]",
+                          kind="retention_gap")
             if ledger_hash(rpc, last) != self.get("hash"):
-                raise Gap(f"Ledger {last} hash changed; possible reset or wrong RPC")
+                raise Gap(f"Ledger {last} hash changed; possible reset or wrong RPC",
+                          kind="testnet_reset")
             first = last + 1
         else:
             if start is None:
                 raise ValueError("First sync requires explicit --start-ledger")
             first = start
             if first < oldest:
-                raise Gap(f"Requested ledger {first} older than retained {oldest}")
+                raise Gap(f"Requested ledger {first} older than retained {oldest}", kind="retention_gap")
             if first > latest:
                 raise ValueError("Start ledger is not yet available")
         if first > latest:
+            self.put("last_sync_at", int(self.clock()))
             return self.status()
         # Avoid requesting endLedger beyond the available tip.
         end = min(first + window, latest + 1)
@@ -484,13 +516,14 @@ class Indexer:
             # Stellar forbids combining a cursor with start/endLedger.
             params = {"filters": filters, "pagination": {"limit": limit, "cursor": cursor}}
         if ledger_hash(rpc, end - 1) != anchor:
-            raise Gap("Ledger hash changed during event ingestion")
+            raise Gap("Ledger hash changed during event ingestion", kind="testnet_reset")
         if last is not None and ledger_hash(rpc, last) != self.get("hash"):
-            raise Gap("Previous checkpoint changed during event ingestion")
+            raise Gap("Previous checkpoint changed during event ingestion", kind="testnet_reset")
         if self.get("first") is None:
             self.put("first", first)
         self.put("last", end - 1)
         self.put("hash", anchor)
+        self.put("last_sync_at", int(self.clock()))
         return self.status()
 
     def _store(self, event):
@@ -519,7 +552,7 @@ class Indexer:
         old = self.db.execute("SELECT payload FROM events WHERE id=?", (eid,)).fetchone()
         if old is not None:
             if old[0] != payload:
-                raise Gap(f"Conflicting event identity {eid}")
+                raise Gap(f"Conflicting event identity {eid}", kind="conflict")
             return
         self.db.execute("INSERT INTO events (id,ledger,kind,certificate,tx_hash,payload,subject,passport,controller,action) "
                         "VALUES (?,?,?,?,?,?,?,?,?,?)", (eid, event["ledger"], kind, certificate, tx, payload, subject,
