@@ -53,6 +53,8 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm test
+      - name: Multi-signature administrator receipt checker
+        run: node --test experiments/bls12-381/validate-multisig-admin.test.mjs
       - name: Isolated ML-DSA provenance research tests
         run: node --test experiments/pqc/provenance.test.mjs
       - run: node --test explorer/logic.test.mjs
@@ -124,6 +126,7 @@ jobs:
       - run: python check_review.py
       - run: node --check horizon-testnet.mjs && node --check validate-horizon.mjs
       - run: node --check review-testnet.mjs && node --check validate-review.mjs
+      - run: node --check multisig-admin.mjs && node --check validate-multisig-admin.mjs && bash -n ../../scripts/test-multisig-admin-local.sh
       - run: |
           node --check challenge-testnet.mjs
           node --check testnet-demo.mjs
