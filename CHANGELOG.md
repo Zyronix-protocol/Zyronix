@@ -9,6 +9,13 @@
   source-account authorization. See
   [challenges](docs/challenges-v2.md#studio).
 
+## Circuit fingerprints for Core V2 provenance
+
+- The BLS prover now reports a digest of each circuit's constraint matrices.
+  The [provenance verifier](docs/core-v2-provenance.md#circuit-fingerprint-what-it-is-and-is-not)
+  pins all six and rejects a changed circuit even when its counts are equal.
+  The manifest and setup transcript formats are now v2. No v1 manifest was published.
+
 ## Signed bounded inference and independent commitment checks
 
 - Added [`horizon4-signed-bls12-381-inference-v1`](docs/horizon-signed.md): a

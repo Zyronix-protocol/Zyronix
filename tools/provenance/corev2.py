@@ -20,14 +20,14 @@ from stellar_sdk.exceptions import BadSignatureError
 
 from manifest import HEX64, canonical, file_hash, invoke, sha
 
-MANIFEST_FORMAT = "zyronix-core-v2-manifest-v1"
-TRANSCRIPT_FORMAT = "zyronix-core-v2-setup-transcript-v1"
+MANIFEST_FORMAT = "zyronix-core-v2-manifest-v2"
+TRANSCRIPT_FORMAT = "zyronix-core-v2-setup-transcript-v2"
 ATTESTATION_FORMAT = "zyronix-core-v2-attestation-v1"
 POLICY_FORMAT = "zyronix-core-v2-trust-policy-v1"
 
 PREFIX = b"ZYRONIX/COREV2/PROVENANCE/V1/"
 MANIFEST_DOMAIN = PREFIX + b"MANIFEST\0"
-SHAPE_DOMAIN = PREFIX + b"SHAPE\0"
+CIRCUIT_DOMAIN = PREFIX + b"CIRCUIT\0"
 COMMITMENT_DOMAIN = PREFIX + b"COMMITMENTS\0"
 KEY_DOMAIN = PREFIX + b"VK\0"
 TRANSCRIPT_DOMAIN = PREFIX + b"TRANSCRIPT\0"
@@ -36,6 +36,8 @@ ATTESTATION_DOMAIN = PREFIX + b"ATTESTATION\0"
 ATTESTATION_ID_DOMAIN = PREFIX + b"ATTESTATION-ID\0"
 # Exactly VK_DOMAIN in experiments/bls12-381/src/horizon_contract.rs.
 HORIZON_KEY_DOMAIN = b"ZYRONIX/HORIZON2/V1/VK\0"
+# Exactly the fingerprint domain of this relation in experiments/bls12-381/horizon.py.
+SIGNED_KEY_DOMAIN = b"ZYRONIX/HORIZON4-SIGNED/V1/VK\0"
 
 MAX_JSON = 64 * 1024
 MAX_ATTESTATIONS = 32
@@ -54,34 +56,45 @@ TOOL_ROOT = Path(__file__).resolve().parents[2]
 BLS = "experiments/bls12-381"
 
 
-def _relation(command, fields, module, domains, snippets):
-    return {"describe": command,
+def _relation(command, fields, module, domains, snippets, matrix):
+    return {"describe": command, "matrix_sha256": matrix,
             "public_inputs": ["model_commitment", *fields],
             "domains": domains, "module": module, "snippets": snippets}
 
 
-def _veil(name, domain):
+def _veil(name, domain, matrix):
     return _relation(
         ("metrics-describe", name),
         ["benchmark_commitment", "context", "minimum_bps", "evidence"], "metrics.rs",
         {"model": 2011, "benchmark": 2012, "evidence": domain},
-        ["hash(&cfg,2011,", "hash(&cfg,2012,", f"Self::{name.title()}=>{domain}"])
+        ["hash(&cfg,2011,", "hash(&cfg,2012,", f"Self::{name.title()}=>{domain}"], matrix)
 
 
+# Reviewed R1CS matrix digests are pinned here, so a prover cannot supply its own reference.
 # Identifiers exactly as the source spells them. bls-reference-exact-v1 is deliberately
 # absent: its circuit is a test helper with no prover command to describe its shape.
 RELATIONS = {
     "atlas16-bls12-381-threshold-v1": _relation(
         ("describe",), ["benchmark_commitment", "context", "minimum_correct", "evidence"], "atlas.rs",
         {"model": 2011, "benchmark": 2012, "evidence": 2013},
-        ["MODEL_DOMAIN:u64=2011;", "BENCHMARK_DOMAIN:u64=2012;", "EVIDENCE_DOMAIN:u64=2013;"]),
-    "veil16-bls12-381-precision-v1": _veil("precision", 3013),
-    "veil16-bls12-381-recall-v1": _veil("recall", 3014),
-    "veil16-bls12-381-f1-v1": _veil("f1", 3015),
+        ["MODEL_DOMAIN:u64=2011;", "BENCHMARK_DOMAIN:u64=2012;", "EVIDENCE_DOMAIN:u64=2013;"],
+        "dff72c4db245215557abcfd340690bc3a8dea821c0bf040ef107db884a38dc51"),
+    "veil16-bls12-381-precision-v1": _veil(
+        "precision", 3013, "b59cc43281dd0f67941eea48d76194257cfd69189b814ef1d169f794426dd523"),
+    "veil16-bls12-381-recall-v1": _veil(
+        "recall", 3014, "9c4824acf00b7b3a69a20b7ae8c92488aeb40f4beb684e5446439e5d1061ad61"),
+    "veil16-bls12-381-f1-v1": _veil(
+        "f1", 3015, "39649bc143b1b9ac002398cce6d7be7f61ea209144bdbde02bb99a5449d55d4a"),
     "horizon2-bls12-381-inference-v1": _relation(
         ("horizon-describe",), ["input_commitment", "context", "output", "evidence"], "horizon.rs",
         {"model": 4011, "input": 4012, "evidence": 4013},
-        ["constMODEL:u64=4011;", "constINPUT:u64=4012;", "constEVIDENCE:u64=4013;"]),
+        ["constMODEL:u64=4011;", "constINPUT:u64=4012;", "constEVIDENCE:u64=4013;"],
+        "46df85ca7a8e94959384e025e0352db1a7f15c750855bcf51a9671d288db39fd"),
+    "horizon4-signed-bls12-381-inference-v1": _relation(
+        ("horizon4-signed-describe",), ["input_commitment", "context", "output", "evidence"], "horizon_signed.rs",
+        {"model": 4021, "input": 4022, "evidence": 4023},
+        ["constMODEL:u64=4021;", "constINPUT:u64=4022;", "constEVIDENCE:u64=4023;"],
+        "f63ccdc81bffb0bb44d964b7f254db95f908de56fa95b9187630b53f280598b5"),
 }
 POSEIDON_SNIPPETS = ["Fr::MODULUS_BIT_SIZEasu64,2,8,57,0)", "PoseidonConfig::new(8,57,5,mds,ark,2,1)"]
 
@@ -207,7 +220,8 @@ def key_fingerprint(key, relation):
             core.g2(point)
     except (ValueError, TypeError) as error:
         raise ProvenanceError("verification key: invalid curve point") from error
-    domain = HORIZON_KEY_DOMAIN if relation.startswith("horizon2-") else KEY_DOMAIN
+    domain = {"horizon2-bls12-381-inference-v1": HORIZON_KEY_DOMAIN,
+              "horizon4-signed-bls12-381-inference-v1": SIGNED_KEY_DOMAIN}.get(relation, KEY_DOMAIN)
     ordered = [key["alpha"], key["beta"], key["gamma"], key["delta"], *key["ic"]]
     return sha(domain + b"".join(bytes.fromhex(point) for point in ordered))
 
@@ -244,18 +258,21 @@ def commitment_digest(relation, root):
         "domains": spec["domains"]}))
 
 
-def constraint_shape(relation, prover):
-    """Ask a caller-trusted prover binary. Counts only: this is not an R1CS matrix hash."""
+def circuit(relation, prover):
+    """Counts and R1CS matrix digest from a caller-trusted prover, checked against the reviewed pin."""
     out = invoke(prover, *RELATIONS[relation]["describe"])
-    fields(out, ("relation", "constraints", "instance_variables", "witness_variables"), "circuit descriptor")
+    out = fields(out, ("relation", "constraints", "instance_variables", "witness_variables", "matrix_sha256"),
+                 "circuit descriptor")
     require(out["relation"] == relation, "prover described a different relation")
     shape = {k: integer(out[k], k, 1) for k in ("constraints", "instance_variables", "witness_variables")}
     require(shape["instance_variables"] == 6, "expected five public inputs")
-    return shape
+    require(hex64(out["matrix_sha256"], "matrix_sha256") == RELATIONS[relation]["matrix_sha256"],
+            "prover constraint matrices differ from the reviewed circuit")
+    return {**shape, "matrix_sha256": out["matrix_sha256"]}
 
 
-def shape_digest(relation, shape):
-    return sha(SHAPE_DOMAIN + canonical({"relation": relation, **shape}))
+def circuit_digest(relation, value):
+    return sha(CIRCUIT_DOMAIN + canonical({"relation": relation, **value}))
 
 
 def check_public_vector(raw, relation, key):
@@ -264,8 +281,8 @@ def check_public_vector(raw, relation, key):
     require(isinstance(vector, dict) and vector.get("relation") == relation, "public vector: wrong relation")
     require(vector.get("key") == key, "public vector: verification key differs from the key artifact")
     try:
-        if relation.startswith("horizon2-"):
-            valid = horizon.verify(vector)
+        if relation.startswith("horizon"):
+            valid = horizon.verify(vector, relation)
         else:
             valid = core.verify(vector, relation)
     except (ValueError, TypeError, KeyError, IndexError) as error:
@@ -275,11 +292,11 @@ def check_public_vector(raw, relation, key):
 
 def check_transcript(raw, manifest):
     """Structure and binding only. Contributions are not cryptographically verified."""
-    value = fields(parse(raw), ("format", "relation", "setup_kind", "constraint_shape_sha256",
+    value = fields(parse(raw), ("format", "relation", "setup_kind", "circuit_sha256",
                                 "verification_key_sha256", "proving_key_sha256", "contributions"),
                    "setup transcript")
     require(value["format"] == TRANSCRIPT_FORMAT, "setup transcript: unsupported format")
-    for field in ("relation", "setup_kind", "constraint_shape_sha256",
+    for field in ("relation", "setup_kind", "circuit_sha256",
                   "verification_key_sha256", "proving_key_sha256"):
         require(value[field] == manifest[field], f"setup transcript: {field} differs from the artifacts")
     entries = value["contributions"]
@@ -305,7 +322,7 @@ def make_transcript(relation, prover, vk_raw, setup_kind, contributions, pk=None
     require(relation in RELATIONS, "relation is not allowlisted")
     require(setup_kind in SETUP_STATUS, "unsupported setup kind")
     record = {"format": TRANSCRIPT_FORMAT, "relation": relation, "setup_kind": setup_kind,
-              "constraint_shape_sha256": shape_digest(relation, constraint_shape(relation, prover)),
+              "circuit_sha256": circuit_digest(relation, circuit(relation, prover)),
               "verification_key_sha256": key_fingerprint(parse(vk_raw, exact_encoding=False), relation),
               "proving_key_sha256": None if pk is None else file_hash(pk, 256 * 1024 * 1024)}
     entries, previous = [], ZERO
@@ -325,13 +342,13 @@ def build_fields(relation, root, prover, vk_raw, setup_kind):
     root = Path(root)
     key = parse(vk_raw, exact_encoding=False)
     sources = source_digests(root)
-    shape = constraint_shape(relation, prover)
+    description = circuit(relation, prover)
     pins = tomllib.loads(read(root / "rust-toolchain.toml").decode())
     crate = tomllib.loads(read(root / BLS / "prover" / "Cargo.toml").decode())
     return key, {
         "format": MANIFEST_FORMAT, "relation": relation, "curve": "bls12-381", "proof_system": "groth16",
-        "setup_kind": setup_kind, "sources": sources, "constraint_shape": shape,
-        "constraint_shape_sha256": shape_digest(relation, shape),
+        "setup_kind": setup_kind, "sources": sources, "circuit": description,
+        "circuit_sha256": circuit_digest(relation, description),
         "commitment_parameters_sha256": commitment_digest(relation, root),
         "public_inputs": RELATIONS[relation]["public_inputs"],
         "dependency_lock_sha256": file_hash(root / BLS / "Cargo.lock"),
