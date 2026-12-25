@@ -88,6 +88,33 @@ Unit tests cover receipt keys, XDR shape, StrKey checksum, network mismatch, liv
 
 References: [getLedgerEntries](https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getLedgerEntries), [Stellar state archival](https://developers.stellar.org/docs/build/guides/archival).
 
+## Recorded Testnet renewal of the delegation deployment
+
+On 25 December 2026 all 22 ledger entries behind the
+[delegation exercise](deployments/delegation-testnet.json) were extended by
+1,000,000 ledgers, about 26,000 ledgers before the first would have expired.
+They cover the code and instances of four contracts, the profile, policy, three
+certificates, three passports, six grants and the review record.
+
+| Contract | Transaction | Ledger | Fee charged (stroops) | Live until |
+| --- | --- | ---: | ---: | ---: |
+| Issuer | [decd7a14](https://stellar.expert/explorer/testnet/tx/decd7a14061ebfcab02224d30ccd3d147406764b4d17c70dbd76a21b0f2dc211) | 6,431,968 | 299,845,491 | 7,431,968 |
+| Passport registry | [aaea4527](https://stellar.expert/explorer/testnet/tx/aaea452768e2f5d6ffc717574a77e705411c6c92fa3924342d520163184ee42b) | 6,431,969 | 120,812,186 | 7,431,969 |
+| Review delegation | [803dc4da](https://stellar.expert/explorer/testnet/tx/803dc4daaa9ad0bdc3453fd6408feb772afaffe349eb26d6ab904867280e6589) | 6,431,970 | 137,053,806 | 7,431,970 |
+
+The [receipt](deployments/delegation-renewal-testnet.json) records a hash of each
+key and value before and after. No value changed, so revoked records stay
+revoked and used grants stay used. This is a renewal of live entries, not a
+restoration of archived ones, and it does not renew any credential.
+
+```sh
+npm ci --ignore-scripts
+node scripts/renew-delegation-testnet.mjs 1000000 400000000
+```
+
+This simulates only. Adding `--submit NEW_RECEIPT` signs with a disposable
+Friendbot account whose key stays in memory.
+
 ## Agent Passport V1 registry storage (experimental)
 
 The TypeScript maintenance CLI accepts a registry-only selector prepared from

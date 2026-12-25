@@ -77,6 +77,7 @@ jobs:
           npm run test:browser
       - run: node dist/cli/main.js --help
       - run: node dist/cli/main.js maintenance --help
+      - run: node --check scripts/renew-delegation-testnet.mjs
       - run: npm audit --audit-level=high
   python:
     runs-on: ubuntu-latest

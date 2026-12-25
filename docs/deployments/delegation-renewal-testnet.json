@@ -1,0 +1,279 @@
+{
+  "exercise": "delegation_storage_renewal_v1",
+  "network": "testnet",
+  "protocol": 30,
+  "deployment": "docs/deployments/delegation-testnet.json",
+  "payer": "GBAR4K4KVRZMWTZLMQMT5PCSY7BRUSP3A4TJITKPCT6YDGHI5IUCL6MC",
+  "extend_to": 1000000,
+  "renewals": {
+    "issuer": {
+      "fee_bid_stroops": "344826024",
+      "before": {
+        "ledger": 6431966,
+        "entries": {
+          "code": {
+            "key_sha256": "a5f29420a97767e9c007a8cf5fd73469a3cb617a7c7f93f4ac5e7ab88579508f",
+            "value_sha256": "3a97e6ec4a2bc457fc8aab29751bb337226fcd13add1502ff66aed29714a11ee",
+            "live_until": 6456848
+          },
+          "instance": {
+            "key_sha256": "c4c66b26ba28d293a359b99c411e854f603492e3985123f6aac50de9571559b2",
+            "value_sha256": "d44b5dde34aa688473cc830375d1a3f901af42ece0a2b42f3b781eab7c4bdb3d",
+            "live_until": 6456860
+          },
+          "profile": {
+            "key_sha256": "dfb4eb2a336cb03d4e7c9214d13b4cbb1876d6bc961f6f40bdde44d971458f0a",
+            "value_sha256": "16baf872c003cb9a02994307280c07ca3a5d5c550651f6e0fb67f5a04983dcd8",
+            "live_until": 6456861
+          },
+          "policy": {
+            "key_sha256": "40c20bac43c00c68787edabca92e7f9c5ee2e2c68aa46f5fcd0c1ecb84000006",
+            "value_sha256": "f74f7eba335f384eebbb59a2fc391c37fc31e07db278cc445baa910f7314c5be",
+            "live_until": 6456862
+          },
+          "certificate_1": {
+            "key_sha256": "43215baf319b4050f7b9abc8793050a09c7e00bf1c8dd2ea7704f341218e76df",
+            "value_sha256": "7d18530dedadb88df09ef83450a46b71743a7ad65cd7dc66de0ed4206abfa509",
+            "live_until": 6456871
+          },
+          "certificate_2": {
+            "key_sha256": "22ae7b37fa1f1adb1c69ab3465f25b829244c00192a8c0f16092e70dd401b19b",
+            "value_sha256": "be1b07e6b3041b14fc59043a4033b6c17917e3aa9e67ae277bb23008eadbec11",
+            "live_until": 6456896
+          },
+          "certificate_3": {
+            "key_sha256": "19214a6bab1d219695a3f8b98ea2ab1878489a6a342d2a1dd7ef45493a6013f1",
+            "value_sha256": "ab2dd81e60540607ef28673c5a3239608083f77b01e1de5ee66f8fad43c0ff0d",
+            "live_until": 6456904
+          }
+        }
+      },
+      "hash": "decd7a14061ebfcab02224d30ccd3d147406764b4d17c70dbd76a21b0f2dc211",
+      "ledger": 6431968,
+      "fee_charged_stroops": "299845491",
+      "after": {
+        "ledger": 6431968,
+        "entries": {
+          "code": {
+            "key_sha256": "a5f29420a97767e9c007a8cf5fd73469a3cb617a7c7f93f4ac5e7ab88579508f",
+            "value_sha256": "3a97e6ec4a2bc457fc8aab29751bb337226fcd13add1502ff66aed29714a11ee",
+            "live_until": 7431968
+          },
+          "instance": {
+            "key_sha256": "c4c66b26ba28d293a359b99c411e854f603492e3985123f6aac50de9571559b2",
+            "value_sha256": "d44b5dde34aa688473cc830375d1a3f901af42ece0a2b42f3b781eab7c4bdb3d",
+            "live_until": 7431968
+          },
+          "profile": {
+            "key_sha256": "dfb4eb2a336cb03d4e7c9214d13b4cbb1876d6bc961f6f40bdde44d971458f0a",
+            "value_sha256": "16baf872c003cb9a02994307280c07ca3a5d5c550651f6e0fb67f5a04983dcd8",
+            "live_until": 7431968
+          },
+          "policy": {
+            "key_sha256": "40c20bac43c00c68787edabca92e7f9c5ee2e2c68aa46f5fcd0c1ecb84000006",
+            "value_sha256": "f74f7eba335f384eebbb59a2fc391c37fc31e07db278cc445baa910f7314c5be",
+            "live_until": 7431968
+          },
+          "certificate_1": {
+            "key_sha256": "43215baf319b4050f7b9abc8793050a09c7e00bf1c8dd2ea7704f341218e76df",
+            "value_sha256": "7d18530dedadb88df09ef83450a46b71743a7ad65cd7dc66de0ed4206abfa509",
+            "live_until": 7431968
+          },
+          "certificate_2": {
+            "key_sha256": "22ae7b37fa1f1adb1c69ab3465f25b829244c00192a8c0f16092e70dd401b19b",
+            "value_sha256": "be1b07e6b3041b14fc59043a4033b6c17917e3aa9e67ae277bb23008eadbec11",
+            "live_until": 7431968
+          },
+          "certificate_3": {
+            "key_sha256": "19214a6bab1d219695a3f8b98ea2ab1878489a6a342d2a1dd7ef45493a6013f1",
+            "value_sha256": "ab2dd81e60540607ef28673c5a3239608083f77b01e1de5ee66f8fad43c0ff0d",
+            "live_until": 7431968
+          }
+        }
+      }
+    },
+    "registry": {
+      "fee_bid_stroops": "138938366",
+      "before": {
+        "ledger": 6431968,
+        "entries": {
+          "code": {
+            "key_sha256": "f66cf2b64e81741c852dcaad5ef4be1f1c6460a4d9d6782f6e0d8c92219b2d3e",
+            "value_sha256": "9aa81036664d0a3fb24826c42266121278edde88c8ed053714290d83f3cc6db5",
+            "live_until": 6456863
+          },
+          "instance": {
+            "key_sha256": "d3cf8222083fb45dbcf11a0b3b54ec3c56ec269a3431da77780521004e2e4cf0",
+            "value_sha256": "1ff0a2a0a7de1fb9e3183356cc8c65cade72b0b1b98ac4e9f084aaeb8e68592f",
+            "live_until": 6456864
+          },
+          "passport_1": {
+            "key_sha256": "9710e8a1c6df45689894342b7940e417d51d0591b9724dd939fa8f02b202ed12",
+            "value_sha256": "7960053540b15124c2b303ee7e8ac8d5451ed199ec706cbead238abed437ed08",
+            "live_until": 6456872
+          },
+          "passport_2": {
+            "key_sha256": "e415007ba714a798229f19966044614b4337c81d9aa9c32404b4991ad1697119",
+            "value_sha256": "3c3a6f66ea759158593d1968e1a42c12cae829f817cff3ae6695bdfb66cb94d0",
+            "live_until": 6456897
+          },
+          "passport_3": {
+            "key_sha256": "18f7d92a2b33e0efb4eef9cdfdc99f8dde2c0e276ede8b504bf304d4a8e8139f",
+            "value_sha256": "60ad10130fa65afe541e44740f2c8a41d1e9491c857fb67330c9ae8921d2bddf",
+            "live_until": 6456905
+          }
+        }
+      },
+      "hash": "aaea452768e2f5d6ffc717574a77e705411c6c92fa3924342d520163184ee42b",
+      "ledger": 6431969,
+      "fee_charged_stroops": "120812186",
+      "after": {
+        "ledger": 6431969,
+        "entries": {
+          "code": {
+            "key_sha256": "f66cf2b64e81741c852dcaad5ef4be1f1c6460a4d9d6782f6e0d8c92219b2d3e",
+            "value_sha256": "9aa81036664d0a3fb24826c42266121278edde88c8ed053714290d83f3cc6db5",
+            "live_until": 7431969
+          },
+          "instance": {
+            "key_sha256": "d3cf8222083fb45dbcf11a0b3b54ec3c56ec269a3431da77780521004e2e4cf0",
+            "value_sha256": "1ff0a2a0a7de1fb9e3183356cc8c65cade72b0b1b98ac4e9f084aaeb8e68592f",
+            "live_until": 7431969
+          },
+          "passport_1": {
+            "key_sha256": "9710e8a1c6df45689894342b7940e417d51d0591b9724dd939fa8f02b202ed12",
+            "value_sha256": "7960053540b15124c2b303ee7e8ac8d5451ed199ec706cbead238abed437ed08",
+            "live_until": 7431969
+          },
+          "passport_2": {
+            "key_sha256": "e415007ba714a798229f19966044614b4337c81d9aa9c32404b4991ad1697119",
+            "value_sha256": "3c3a6f66ea759158593d1968e1a42c12cae829f817cff3ae6695bdfb66cb94d0",
+            "live_until": 7431969
+          },
+          "passport_3": {
+            "key_sha256": "18f7d92a2b33e0efb4eef9cdfdc99f8dde2c0e276ede8b504bf304d4a8e8139f",
+            "value_sha256": "60ad10130fa65afe541e44740f2c8a41d1e9491c857fb67330c9ae8921d2bddf",
+            "live_until": 7431969
+          }
+        }
+      }
+    },
+    "delegation": {
+      "fee_bid_stroops": "157616032",
+      "before": {
+        "ledger": 6431969,
+        "entries": {
+          "code": {
+            "key_sha256": "c895f946d818ab860d6975fb69459192f0c8db336c63cccb1a90ef01c5c53ae8",
+            "value_sha256": "cad2c121a92ee43e2df42056ec023803010c73f999f3a37a4ab01b4068dd3468",
+            "live_until": 6456865
+          },
+          "instance": {
+            "key_sha256": "1fd8b4886412988deac00d74381513aab2b24cdb18c5789f9759c00f4f4a9ea3",
+            "value_sha256": "949a121376711caa10a690c409d0d22a67edd92c54f7cca85dfe4a8c5b022803",
+            "live_until": 6456866
+          },
+          "alternate_instance": {
+            "key_sha256": "42aff930c11320b7a09959f8efbecb365f867d42bd6d944a3c76966c3e29e4e3",
+            "value_sha256": "57a25594690f97975b1c3342e42b7dbf489bcf232f1d04dc0be8507da583f630",
+            "live_until": 6456867
+          },
+          "grant_accepted": {
+            "key_sha256": "bcc963f02e0b153ac95d36b8ea3e064f5466c817e9b39580156df1b7c88a4a83",
+            "value_sha256": "1056ba5ec3d7f3b8e447e1ae3db3a29dfb091e6f4b61823fc00b106171d65898",
+            "live_until": 6456873
+          },
+          "grant_withdrawn": {
+            "key_sha256": "b38c9721ce62f73a203a0883bd2f9abafcc13c0557c66b50035d922960666413",
+            "value_sha256": "40aaa00537ee7707b46cd4c47bc67f2e62c10fddd2d4cd53f2700d6fd18ab352",
+            "live_until": 6456876
+          },
+          "grant_short": {
+            "key_sha256": "cf7040b9fee7e73cd1d02178aeb90dfa82155b3648b04e403b9d7b008556baa2",
+            "value_sha256": "e8945f2f8e37088c22541292190ed19fc83c8e027e1258fc86f1ac72d8860271",
+            "live_until": 6456879
+          },
+          "grant_passport": {
+            "key_sha256": "64cf20d525bc79711c6976fd04832c0f8f44909db21705b709cfb7674dc22e08",
+            "value_sha256": "e4a5344f5c7d31e3a4dadaeb49b265175d178806facc5feaf9d5e6fbf51a0313",
+            "live_until": 6456891
+          },
+          "grant_certificate": {
+            "key_sha256": "3550108371e6e76e4bd5069247c3ddad97d34dcb79e02c920c85d446e1322502",
+            "value_sha256": "7c8abdd06ec04d0c9a2ce65a583a5c303ea9f8efd20130bc796b82e3c52be620",
+            "live_until": 6456898
+          },
+          "grant_profile": {
+            "key_sha256": "aed980cf46b7ff0905891a1ece84ebea2c60a51339abb6a1080aee08f62ce89d",
+            "value_sha256": "7715b32d17fab09ed5714a7e6d69b4782f1899c7e5c08132601238cb1bce3360",
+            "live_until": 6456906
+          },
+          "review": {
+            "key_sha256": "326c8d6e56faefa01fd1b8999c59263ff5ea57008d0c258ee572ab13199d1ef0",
+            "value_sha256": "2b776c7b5f68034043d684ba8b4ac81d0a52c326fa6503a35c7af6b1bae91b24",
+            "live_until": 6456874
+          }
+        }
+      },
+      "hash": "803dc4daaa9ad0bdc3453fd6408feb772afaffe349eb26d6ab904867280e6589",
+      "ledger": 6431970,
+      "fee_charged_stroops": "137053806",
+      "after": {
+        "ledger": 6431970,
+        "entries": {
+          "code": {
+            "key_sha256": "c895f946d818ab860d6975fb69459192f0c8db336c63cccb1a90ef01c5c53ae8",
+            "value_sha256": "cad2c121a92ee43e2df42056ec023803010c73f999f3a37a4ab01b4068dd3468",
+            "live_until": 7431970
+          },
+          "instance": {
+            "key_sha256": "1fd8b4886412988deac00d74381513aab2b24cdb18c5789f9759c00f4f4a9ea3",
+            "value_sha256": "949a121376711caa10a690c409d0d22a67edd92c54f7cca85dfe4a8c5b022803",
+            "live_until": 7431970
+          },
+          "alternate_instance": {
+            "key_sha256": "42aff930c11320b7a09959f8efbecb365f867d42bd6d944a3c76966c3e29e4e3",
+            "value_sha256": "57a25594690f97975b1c3342e42b7dbf489bcf232f1d04dc0be8507da583f630",
+            "live_until": 7431970
+          },
+          "grant_accepted": {
+            "key_sha256": "bcc963f02e0b153ac95d36b8ea3e064f5466c817e9b39580156df1b7c88a4a83",
+            "value_sha256": "1056ba5ec3d7f3b8e447e1ae3db3a29dfb091e6f4b61823fc00b106171d65898",
+            "live_until": 7431970
+          },
+          "grant_withdrawn": {
+            "key_sha256": "b38c9721ce62f73a203a0883bd2f9abafcc13c0557c66b50035d922960666413",
+            "value_sha256": "40aaa00537ee7707b46cd4c47bc67f2e62c10fddd2d4cd53f2700d6fd18ab352",
+            "live_until": 7431970
+          },
+          "grant_short": {
+            "key_sha256": "cf7040b9fee7e73cd1d02178aeb90dfa82155b3648b04e403b9d7b008556baa2",
+            "value_sha256": "e8945f2f8e37088c22541292190ed19fc83c8e027e1258fc86f1ac72d8860271",
+            "live_until": 7431970
+          },
+          "grant_passport": {
+            "key_sha256": "64cf20d525bc79711c6976fd04832c0f8f44909db21705b709cfb7674dc22e08",
+            "value_sha256": "e4a5344f5c7d31e3a4dadaeb49b265175d178806facc5feaf9d5e6fbf51a0313",
+            "live_until": 7431970
+          },
+          "grant_certificate": {
+            "key_sha256": "3550108371e6e76e4bd5069247c3ddad97d34dcb79e02c920c85d446e1322502",
+            "value_sha256": "7c8abdd06ec04d0c9a2ce65a583a5c303ea9f8efd20130bc796b82e3c52be620",
+            "live_until": 7431970
+          },
+          "grant_profile": {
+            "key_sha256": "aed980cf46b7ff0905891a1ece84ebea2c60a51339abb6a1080aee08f62ce89d",
+            "value_sha256": "7715b32d17fab09ed5714a7e6d69b4782f1899c7e5c08132601238cb1bce3360",
+            "live_until": 7431970
+          },
+          "review": {
+            "key_sha256": "326c8d6e56faefa01fd1b8999c59263ff5ea57008d0c258ee572ab13199d1ef0",
+            "value_sha256": "2b776c7b5f68034043d684ba8b4ac81d0a52c326fa6503a35c7af6b1bae91b24",
+            "live_until": 7431970
+          }
+        }
+      }
+    }
+  },
+  "completed": true
+}

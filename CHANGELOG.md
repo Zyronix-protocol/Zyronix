@@ -1,5 +1,12 @@
 # Changelog
 
+## Testnet renewal of the delegation deployment
+
+- Extended all 22 recorded delegation entries on Testnet in three confirmed
+  transactions, with every value unchanged. See
+  [storage maintenance](docs/storage-maintenance.md#recorded-testnet-renewal-of-the-delegation-deployment).
+  Restoring archived Testnet records remains open in #87.
+
 ## Multi-signature administrator drill
 
 - Added a [recovery drill](docs/multisig-admin.md) for a Core V2 issuer
