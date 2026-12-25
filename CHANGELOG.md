@@ -7,6 +7,15 @@
   pins all six and rejects a changed circuit even when its counts are equal.
   The manifest and setup transcript formats are now v2. No v1 manifest was published.
 
+## Agent passport wrong-issuer coverage
+
+- Added native and release-WASM contract tests showing that a registry pinned to
+  a second issuer with the same profile and policy denies a certificate from the
+  first, and that review consumers cannot be deployed with mixed pins. No
+  contract behaviour or ABI changed.
+- Corrected the passport and delegation documents to record the local archival
+  drill and its limits. A Testnet restore and independent review remain open.
+
 ## Signed bounded inference and independent commitment checks
 
 - Added [`horizon4-signed-bls12-381-inference-v1`](docs/horizon-signed.md): a
