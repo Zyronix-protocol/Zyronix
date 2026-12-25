@@ -21,7 +21,7 @@ Read [README](README.md), [product](PRODUCT.md), [architecture](docs/architectur
 
 Use the [active backlog](https://github.com/Zyronix-protocol/Zyronix/issues?q=is%3Aissue%20is%3Aopen). Read issue comments, related changes and dependencies before starting. Comment with the scope and test plan; do not claim an issue exclusively without maintainer agreement. Maintainers use enhancement, bug, documentation, accessibility and help wanted labels according to the work; help wanted is not a skill-level guarantee. Reserve good first issue for genuinely bounded, low-risk starter work. New issues need concrete behavior, relevant files, dependencies, measurable acceptance criteria and security/privacy considerations. Avoid duplicates, fake contribution metrics and public disclosure of vulnerabilities.
 
-Core V2 contributor entry points: SDK #18; challenge/archival #19; provenance #20; indexer #21; workspace #22; authentication #23; passports #24; delegation #25; inference #26; browser testing #27; release #28; documentation #29. See the linked tracks in [README.md](README.md#find-your-contribution-track).
+Issues carry one `difficulty:` label and at least one `area:` label where they apply. Start with #67, #68 or #69 if you are new. Advanced issues change protocol, circuit or authorization semantics and need specialist review. See the linked tracks in [README.md](README.md#find-your-contribution-track).
 
 ## Choose a contribution track
 

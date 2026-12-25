@@ -77,4 +77,6 @@ The [Agent Capability Passport V1](docs/agent-passports-v1.md) contract passes n
 
 ## Contributor execution backlog
 
+The current backlog is in the [README contribution tracks](README.md#find-your-contribution-track), including issues #67–#87 opened on 25 December. The grouping below is the earlier plan, kept as history.
+
 The active issues are grouped by implementation dependency rather than issue count: SDK and live challenge (#18–#19), provenance and event discovery (#20–#21), workspace/authentication (#22–#23), agent passports and delegation (#24–#25), bounded inference (#26), browser tests/release/docs (#27–#29). Existing #7, #8 and #10 retain outstanding security, relation and interoperability acceptance criteria. #9 is closed for the merged challenge lifecycle; #19 records the Testnet challenge and the separate local archival recovery drill. See [README contribution tracks](README.md#find-your-contribution-track) for links. Verify issue and PR state on GitHub before starting.
