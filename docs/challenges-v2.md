@@ -46,3 +46,16 @@ A synthetic Atlas16 challenge completed on Stellar Testnet protocol 30 on 13 Dec
 - [Challenge finalization](https://stellar.expert/explorer/testnet/tx/1794ed2ad5cea13321dfdd626990c4c9b7aa16f44b0b04727f468f7d89ef5367)
 
 The simulated denials include an unauthorized commitment, a wrong opening, a wrong subject, a cross-round proof, a duplicate submission, and late commitment and submission. Testnet resets or archival can make the historical records unavailable. The receipt gives deployment evidence. Current authorization requires the pinned issuer's live certificate and policy checks.
+
+## Studio
+
+The `/#challenges` view runs these transitions on Stellar Testnet. It is experimental and uses the development setup described above, so use synthetic data. Supply an issuer address and WASM hash you obtained independently; the view checks them against the live contract before it reads or simulates.
+
+- **Inspect** shows the recorded phase, the deadlines against the latest ledger, the curator and, for a subject, the committed model, nonce and result. Only transitions that the phase, ledger and source account allow are offered, with a reason for each of the others. Deadlines are compared with the next ledger, and the contract remains the final check.
+- **Create** computes the seal and round ID on the device. Save the benchmark commitment and opening yourself. Studio does not store them, and leaving the view clears them.
+- **Reveal** checks the pair against the seal locally before sending anything. Preparing the transaction then sends both values to the Testnet RPC for simulation, even if you never submit.
+- **Submit** takes a public Atlas16 proof file only. The view checks its encoding, its context against this round's nonce, the admitted profile and the proof under its supplied key before simulating the submission. The threshold is a benchmark result, not live inference.
+
+A simulation authorizes and submits nothing. The view shows the unsigned envelope, and signing with Freighter is a separate confirmation that rechecks the pin and the round first.
+
+Limits: the source account must be the curator or subject that authorizes the call. Contract addresses and separately signed Soroban authorization entries are not supported. Archived entries are reported and not restored. A submission needs an admitted profile; Studio does not admit profiles.

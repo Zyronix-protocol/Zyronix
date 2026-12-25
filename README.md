@@ -238,7 +238,7 @@ Distributed under the [Apache 2.0 licence](LICENSE). No native token or payment 
 
 ### Expanded developer workspace
 
-The nine-view workspace adds a live reference dashboard, local wallet-account selection, cross-curve artifact inspection, local indexed history, and privacy controls. See [workspace guide](docs/workspace.md) for the optional same-origin server and precise limitations.
+The browser workspace adds a live reference dashboard, local wallet-account selection, cross-curve artifact inspection, local indexed history, and privacy controls. See [workspace guide](docs/workspace.md) for the optional same-origin server and precise limitations.
 
 ## Core V2: verified BLS Testnet workflow
 

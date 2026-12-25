@@ -1,5 +1,7 @@
 # Core V2 command line
 
+Studio offers the challenge transitions in a browser, for source-account authorization; see [challenges](challenges-v2.md#studio).
+
 `zyronix core-v2` reads a pinned Testnet issuer and prepares unsigned
 transactions for [profiles, certificates and policies](core-v2-integration.md)
 and [challenges](challenges-v2.md). It reads no signing key and submits nothing.

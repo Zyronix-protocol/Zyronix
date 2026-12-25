@@ -16,6 +16,15 @@
 - Corrected the passport and delegation documents to record the local archival
   drill and its limits. A Testnet restore and independent review remain open.
 
+## Challenge authoring in Studio
+
+- Added the `/#challenges` view to inspect a Core V2 round and to create,
+  commit, reveal, submit, finish or cancel against an issuer and WASM hash the
+  user pins. It simulates and shows an unsigned envelope; Freighter signing
+  needs a second confirmation. Experimental and Stellar Testnet only, for
+  source-account authorization. See
+  [challenges](docs/challenges-v2.md#studio).
+
 ## Signed bounded inference and independent commitment checks
 
 - Added [`horizon4-signed-bls12-381-inference-v1`](docs/horizon-signed.md): a
