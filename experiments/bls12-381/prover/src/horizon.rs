@@ -1,6 +1,5 @@
 //! Two-feature integer inference. Admission and request uniqueness belong to the consumer.
 use super::*;
-use ark_relations::r1cs::{ConstraintSystem, OptimizationGoal, SynthesisMode};
 use std::time::Instant;
 
 pub const RELATION: &str = "horizon2-bls12-381-inference-v1";
@@ -187,16 +186,7 @@ pub fn setup_for<R: Relation>(
 }
 
 pub fn constraint_counts_for<R: Relation>() -> Result<serde_json::Value, SynthesisError> {
-    let cs = ConstraintSystem::new_ref();
-    cs.set_optimization_goal(OptimizationGoal::Constraints);
-    cs.set_mode(SynthesisMode::Setup);
-    R::template().generate_constraints(cs.clone())?;
-    cs.finalize();
-    let m = cs.to_matrices().ok_or(SynthesisError::AssignmentMissing)?;
-    Ok(
-        serde_json::json!({"relation":R::NAME,"constraints":m.num_constraints,
-        "instance_variables":m.num_instance_variables,"witness_variables":m.num_witness_variables}),
-    )
+    fingerprint::describe(R::NAME, R::template())
 }
 
 pub fn prove_for<R: Relation>(
@@ -236,6 +226,7 @@ pub fn prove_for<R: Relation>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ark_relations::r1cs::ConstraintSystem;
 
     fn satisfied(c: Circuit) -> bool {
         let cs = ConstraintSystem::new_ref();

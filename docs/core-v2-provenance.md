@@ -20,6 +20,7 @@ The expected relation comes from the verifier's trust policy. The manifest is on
 | `atlas16-bls12-381-threshold-v1` | `benchmark_commitment, context, minimum_correct, evidence` | `registry.rs`, `Relation::AtlasThreshold` |
 | `veil16-bls12-381-precision-v1`, `-recall-v1`, `-f1-v1` | `benchmark_commitment, context, minimum_bps, evidence` | None. Never admit under another relation |
 | `horizon2-bls12-381-inference-v1` | `input_commitment, context, output, evidence` | `horizon_contract.rs` |
+| `horizon4-signed-bls12-381-inference-v1` | `input_commitment, context, output, evidence` | None. Never admit it to a Horizon2 profile |
 
 `bls-reference-exact-v1` (`Relation::ReferenceExact`) is **not** supported. Its circuit lives in
 test support code and no prover command describes its shape, so no manifest can be built for it.
@@ -36,7 +37,7 @@ still rejected, and the policy rejects unknown fields.
 All digests are SHA-256 in lowercase hex. `P` is the ASCII string `ZYRONIX/COREV2/PROVENANCE/V1/`
 and `\0` is one zero byte.
 
-## Manifest `zyronix-core-v2-manifest-v1`
+## Manifest `zyronix-core-v2-manifest-v2`
 
 `manifest_sha256 = SHA-256(P || "MANIFEST\0" || manifest bytes)`
 
@@ -46,13 +47,13 @@ name its predecessor in `supersedes`. That field revokes nothing; list the old d
 
 | Field | Value | How the verifier obtains it |
 | --- | --- | --- |
-| `format` | `zyronix-core-v2-manifest-v1` | Constant |
+| `format` | `zyronix-core-v2-manifest-v2` | Constant |
 | `relation`, `curve`, `proof_system` | allowlisted id, `bls12-381`, `groth16` | Trust policy and constants |
 | `setup_kind` | `development` or `external_ceremony_claim` | Declared; cross-checked with the transcript |
 | `sources` | path to file digest | Hashes every `prover/**/*.rs`, `prover/Cargo.toml`, the BLS `Cargo.toml` and `rust-toolchain.toml` |
 | `dependency_lock_sha256` | digest of `experiments/bls12-381/Cargo.lock` | Hashes the file |
-| `constraint_shape` | `constraints`, `instance_variables`, `witness_variables` | Runs the caller's prover (`describe`, `metrics-describe`, `horizon-describe`) |
-| `constraint_shape_sha256` | `SHA-256(P \|\| "SHAPE\0" \|\| canonical({relation, ...shape}))` | Recomputed |
+| `circuit` | `constraints`, `instance_variables`, `witness_variables`, `matrix_sha256` | Runs the caller's prover (`describe` commands); the matrix digest must equal the value pinned in `corev2.py` |
+| `circuit_sha256` | `SHA-256(P \|\| "CIRCUIT\0" \|\| canonical({relation, ...circuit}))` | Recomputed |
 | `commitment_parameters_sha256` | `SHA-256(P \|\| "COMMITMENTS\0" \|\| canonical(parameters))` | Recomputed; the constants must appear in the Rust source |
 | `public_inputs` | ordered names | Table above |
 | `toolchain` | `rust_channel`, `prover_version`, `prover_sha256` | Toolchain file, prover `Cargo.toml`, hash of the binary |
@@ -64,23 +65,38 @@ name its predecessor in `supersedes`. That field revokes nothing; list the old d
 
 The commitment parameters are Poseidon over BLS12-381 Fr with 8 full rounds, 57 partial rounds,
 alpha 5, rate 2, capacity 1, constants from `find_poseidon_ark_and_mds(255,2,8,57,0)`, and the
-per-relation domains: Atlas 2011/2012/2013; Veil 2011/2012 and 3013, 3014 or 3015; Horizon
-4011/4012/4013.
+per-relation domains: Atlas 2011/2012/2013; Veil 2011/2012 and 3013, 3014 or 3015; Horizon2
+4011/4012/4013; Horizon4 signed 4021/4022/4023.
 
 ### Circuit fingerprint: what it is and is not
 
-The circuit is identified by the source digests, the lockfile, the constraint counts and the prover
-binary. The BLS prover exports **counts only**, not the R1CS matrices, so two different circuits with
-equal counts share a shape digest. A matrix fingerprint like the BN254 tools use needs a Rust change
-and is still open. Source digests also do not prove that the supplied binary was built from them.
-Reviewers must build the prover themselves from those sources.
+`matrix_sha256` identifies the constraint system itself. The prover synthesizes the circuit in setup
+mode with the constraint-minimizing goal that Groth16 setup uses, then hashes the finalized A, B and C
+matrices:
+
+`SHA-256("zyronix/r1cs/bls12-381/libsnark/v1\0" || instances || witnesses || constraints || A || B || C)`
+
+Counts are 8-byte big-endian. Each matrix lists its rows in constraint order. A row is its number of
+nonzero entries, then each column index and 32-byte big-endian coefficient by ascending column. This is
+the encoding of the BN254 fingerprint with its own domain. Assigned values never enter the matrices,
+so every witness gives the same digest. The expected digests are pinned in `corev2.py`; a deliberate
+circuit change needs a new relation or a reviewed change to that pin.
+
+Counts alone are not enough: the three Veil16 circuits all have 2,209 constraints and 2,187 witnesses,
+but different matrices. Manifest v1 recorded only the counts. No v1 manifest was published, and v1 is
+no longer accepted.
+
+Limits: the digest does not show that the constraints express the intended relation, and it does not
+show that a verification key came from this circuit. It is computed by the supplied prover binary, so
+reviewers must build that binary themselves from the pinned sources.
 
 ### Verification-key fingerprint
 
 The bytes are the uncompressed points in the order of the contract `Key` struct:
 `alpha || beta || gamma || delta || ic[0..6]`. G1 is 96 bytes, G2 is 192 bytes (imaginary limb first).
 
-- Horizon: `SHA-256("ZYRONIX/HORIZON2/V1/VK\0" || points)`. This equals the `key_digest` that
+- Horizon4 signed: `SHA-256("ZYRONIX/HORIZON4-SIGNED/V1/VK\0" || points)`, as in `horizon.py`.
+- Horizon2: `SHA-256("ZYRONIX/HORIZON2/V1/VK\0" || points)`. This equals the `key_digest` that
   `horizon_contract.rs` computes and stores, and `horizon.py key-digest`.
 - Atlas and Veil: `SHA-256(P || "VK\0" || points)`. `registry.rs` computes **no** key digest: it
   stores the points, and the profile id hashes the XDR of the whole `Admission`. To compare with a
@@ -89,9 +105,9 @@ The bytes are the uncompressed points in the order of the contract `Key` struct:
 Existing Testnet receipts set `setup_digest` to a SHA-256 of the key's JSON text. That is neither of
 these values and is not a ceremony attestation.
 
-## Setup transcript `zyronix-core-v2-setup-transcript-v1`
+## Setup transcript `zyronix-core-v2-setup-transcript-v2`
 
-Fields: `format`, `relation`, `setup_kind`, `constraint_shape_sha256`, `verification_key_sha256`,
+Fields: `format`, `relation`, `setup_kind`, `circuit_sha256`, `verification_key_sha256`,
 `proving_key_sha256` (or `null`), `contributions`. The middle five must equal the manifest's values.
 
 Each contribution is `{index, participant, previous_sha256, contribution_sha256}`. Indexes count from
@@ -240,7 +256,7 @@ manifests and disable the affected profiles: an off-chain revocation changes not
 **Admission procedure.** Before signing `admit`, each signer runs `corev2.py verify` with their own
 prover build and the maintained policy, checks that the admission's key has the manifest's
 fingerprint, and sets `setup_digest` to `manifest_sha256` and `circuit_digest` to
-`constraint_shape_sha256`. This is a signer convention; the contracts cannot enforce it, and the
+`circuit_sha256`. This is a signer convention; the contracts cannot enforce it, and the
 current demo scripts set other values.
 
 ### Authorization tests
@@ -280,7 +296,7 @@ Production admission stays blocked until every item has linked evidence:
 
 1. The reviews above are published for one frozen commit, with findings resolved.
 2. A multi-party ceremony is run and its contributions verified by a reviewed tool.
-3. The prover build is reproducible and a matrix-level circuit fingerprint exists.
+3. The prover build is reproducible. The matrix-level circuit fingerprint exists.
 4. A maintained, access-controlled trust policy lists real independent reviewers.
 5. The multisignature admin exists, with authorization tests and a recorded recovery drill.
 6. Maintainers record approval of the exact manifest, contract WASM and network.

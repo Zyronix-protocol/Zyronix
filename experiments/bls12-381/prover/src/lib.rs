@@ -19,6 +19,7 @@ use rand::{CryptoRng, RngCore};
 use serde::{Deserialize, Serialize};
 
 pub mod atlas;
+mod fingerprint;
 pub mod horizon;
 pub mod horizon_signed;
 mod key_codec;

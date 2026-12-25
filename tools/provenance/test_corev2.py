@@ -23,9 +23,10 @@ HORIZON = "horizon2-bls12-381-inference-v1"
 NOW = 1_800_000_000
 # Counts printed by the prover's describe commands; test_real_prover checks them for real.
 SHAPES = {
-    ("describe",): {"relation": ATLAS, "constraints": 2130, "instance_variables": 6, "witness_variables": 2110},
+    ("describe",): {"relation": ATLAS, "constraints": 2130, "instance_variables": 6, "witness_variables": 2110,
+                    "matrix_sha256": c.RELATIONS[ATLAS]["matrix_sha256"]},
     ("horizon-describe",): {"relation": HORIZON, "constraints": 1760, "instance_variables": 6,
-                            "witness_variables": 1757},
+                            "witness_variables": 1757, "matrix_sha256": c.RELATIONS[HORIZON]["matrix_sha256"]},
 }
 VECTOR = (REPO / "tools/verify/fixtures/bls-atlas16/vector.json").read_bytes()
 # A second genuine key and proof for the same relation: the substitute in swap tests.
@@ -86,7 +87,7 @@ def transcript(relation, shape, vk, kind="development", participants=("synthetic
         entries.append(entry)
         previous = sha(c.CONTRIBUTION_DOMAIN + canonical(entry))
     return canonical({"format": c.TRANSCRIPT_FORMAT, "relation": relation, "setup_kind": kind,
-                      "constraint_shape_sha256": c.shape_digest(relation, shape),
+                      "circuit_sha256": c.circuit_digest(relation, shape),
                       "verification_key_sha256": c.key_fingerprint(json.loads(vk), relation),
                       "proving_key_sha256": pk, "contributions": entries})
 
@@ -233,7 +234,18 @@ class Artifacts(Base):
     def test_changed_constraint_count(self):
         shape = dict(SHAPES[("describe",)], constraints=2131)
         with patch("corev2.invoke", lambda *a: shape):
-            self.rejects("manifest mismatch: constraint_shape")
+            self.rejects("manifest mismatch: circuit")
+
+    def test_changed_matrices_with_equal_counts(self):
+        """The counts alone would accept this circuit."""
+        other = dict(SHAPES[("describe",)], matrix_sha256="ab" * 32)
+        with patch("corev2.invoke", lambda *a: other):
+            self.rejects("differ from the reviewed circuit")
+        pins = [spec["matrix_sha256"] for spec in c.RELATIONS.values()]
+        self.assertEqual(len(set(pins)), len(pins))
+
+    def test_earlier_manifest_format_is_rejected(self):
+        self.rejects("unsupported format", manifest=self.edited(format="zyronix-core-v2-manifest-v1"))
 
     def test_swapped_setup(self):
         other = transcript(ATLAS, shape_of(ATLAS), self.vk, participants=("synthetic-other",))
@@ -276,7 +288,7 @@ class Artifacts(Base):
 
     def test_manifest_field_tampering(self):
         value = json.loads(self.manifest)
-        for field in ("constraint_shape_sha256", "commitment_parameters_sha256", "dependency_lock_sha256",
+        for field in ("circuit_sha256", "commitment_parameters_sha256", "dependency_lock_sha256",
                       "verification_key_sha256"):
             with self.subTest(field):
                 self.rejects("manifest mismatch: " + field, manifest=self.edited(**{field: "0" * 64}))
@@ -304,8 +316,8 @@ class Artifacts(Base):
             with self.subTest(message):
                 self.rejects(message, manifest=raw)
         self.rejects("unexpected or missing", manifest=self.edited(approved=True))
-        self.rejects("manifest mismatch: constraint_shape",
-                     manifest=self.edited(constraint_shape=dict(value["constraint_shape"], constraints=True)))
+        self.rejects("manifest mismatch: circuit",
+                     manifest=self.edited(circuit=dict(value["circuit"], constraints=True)))
 
     def test_deep_nesting_fails_closed(self):
         # Whether the JSON library overflows or not depends on the Python version.
@@ -545,6 +557,9 @@ class RealProver(unittest.TestCase):
             (work / "horizon.secret").write_text(json.dumps(
                 {"weights": [1, 1], "bias": 0, "threshold": 1, "features": [1, 0],
                  "model_salt": salts["model_salt"], "input_salt": salts["benchmark_salt"]}))
+            (work / "signed.secret").write_text(json.dumps(
+                {"weights": [1, -1, 0, 0], "bias": -1, "features": [1, -1, 0, 0],
+                 "model_salt": salts["model_salt"], "input_salt": salts["benchmark_salt"]}))
             context = f"{7:064x}"
             for relation in c.RELATIONS:
                 with self.subTest(relation):
@@ -558,6 +573,9 @@ class RealProver(unittest.TestCase):
                     elif relation == HORIZON:
                         vk = run("horizon-setup", pk)
                         vector = run("horizon-prove", pk, str(work / "horizon.secret"), context)
+                    elif relation == "horizon4-signed-bls12-381-inference-v1":
+                        vk = run("horizon4-signed-setup", pk)
+                        vector = run("horizon4-signed-prove", pk, str(work / "signed.secret"), context)
                     else:
                         metric = relation.split("-")[-2]
                         vk = run("metrics-setup", metric, pk)
@@ -566,7 +584,7 @@ class RealProver(unittest.TestCase):
                                    "rows": [{"features": [1, 0], "label": True}] * 16, **salts}
                         (work / "metric.secret").write_text(json.dumps(witness))
                         vector = run("metrics-prove", metric, pk, str(work / "metric.secret"), context, "10000")
-                    shape = c.constraint_shape(relation, prover)
+                    shape = c.circuit(relation, prover)
                     digest = c.file_hash(pk)
                     record = transcript(relation, shape, vk, pk=digest)
                     manifest = c.create(relation, REPO, prover, vk, record, "development",

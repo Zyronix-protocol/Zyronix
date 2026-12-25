@@ -2,7 +2,6 @@
 //! Each metric has a distinct fixed circuit and verification key. Never admit under an accuracy relation.
 use super::*;
 use crate::atlas::{AtlasWitness, ATLAS_ROWS};
-use ark_relations::r1cs::{ConstraintSystem, OptimizationGoal, SynthesisMode};
 
 const SCALE:u32=10_000;
 const OFFSET:u32=1<<19;
@@ -132,11 +131,8 @@ pub fn setup(kind:Metric,rng:&mut(impl RngCore+CryptoRng))->Result<ProvingKey<Bl
     Groth16::<Bls12_381>::generate_random_parameters_with_reduction(circuit,rng)
 }
 pub fn constraint_counts(kind:Metric)->Result<serde_json::Value,SynthesisError>{
-    let cs=ConstraintSystem::new_ref();
-    cs.set_optimization_goal(OptimizationGoal::Constraints);cs.set_mode(SynthesisMode::Setup);
-    MetricCircuit::new(&setup_witness(),kind,Fr::from(0u64),1).map_err(|_|SynthesisError::Unsatisfiable)?.generate_constraints(cs.clone())?;
-    cs.finalize();let m=cs.to_matrices().ok_or(SynthesisError::AssignmentMissing)?;
-    Ok(serde_json::json!({"relation":kind.relation(),"constraints":m.num_constraints,"instance_variables":m.num_instance_variables,"witness_variables":m.num_witness_variables}))
+    let circuit=MetricCircuit::new(&setup_witness(),kind,Fr::from(0u64),1).map_err(|_|SynthesisError::Unsatisfiable)?;
+    fingerprint::describe(kind.relation(),circuit)
 }
 pub fn prove(key:&ProvingKey<Bls12_381>,w:&AtlasWitness,kind:Metric,context:Fr,threshold:u32,rng:&mut(impl RngCore+CryptoRng))->Result<MetricVector,Box<dyn std::error::Error>>{
     let c=MetricCircuit::new(w,kind,context,threshold)?;
@@ -153,6 +149,7 @@ pub fn prove(key:&ProvingKey<Bls12_381>,w:&AtlasWitness,kind:Metric,context:Fr,t
 #[cfg(test)]
 mod tests{
     use super::*;
+    use ark_relations::r1cs::ConstraintSystem;
     fn sample()->AtlasWitness{
         let mut w=setup_witness();
         for (i,row) in w.rows.iter_mut().enumerate(){

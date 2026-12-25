@@ -1,7 +1,6 @@
 //! Experimental Atlas16-BLS12-381 threshold proof; never register under BN254.
 
 use super::*;
-use ark_relations::r1cs::{ConstraintSystem, OptimizationGoal, SynthesisMode};
 
 pub const ATLAS_ROWS: usize = 16;
 pub const RELATION: &str = "atlas16-bls12-381-threshold-v1";
@@ -238,23 +237,15 @@ pub fn prove(
 }
 
 pub fn constraint_counts() -> Result<serde_json::Value, SynthesisError> {
-    let cs = ConstraintSystem::new_ref();
-    cs.set_optimization_goal(OptimizationGoal::Constraints);
-    cs.set_mode(SynthesisMode::Setup);
-    AtlasCircuit::new(&setup_witness(), Fr::from(0u64), 1)
-        .map_err(|_| SynthesisError::Unsatisfiable)?
-        .generate_constraints(cs.clone())?;
-    cs.finalize();
-    let m = cs.to_matrices().ok_or(SynthesisError::AssignmentMissing)?;
-    Ok(
-        serde_json::json!({"relation":"atlas16-bls12-381-threshold-v1","constraints":m.num_constraints,
-        "instance_variables":m.num_instance_variables,"witness_variables":m.num_witness_variables}),
-    )
+    let circuit = AtlasCircuit::new(&setup_witness(), Fr::from(0u64), 1)
+        .map_err(|_| SynthesisError::Unsatisfiable)?;
+    fingerprint::describe(RELATION, circuit)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ark_relations::r1cs::ConstraintSystem;
 
     fn satisfied(c: AtlasCircuit) -> bool {
         let cs = ConstraintSystem::new_ref();
