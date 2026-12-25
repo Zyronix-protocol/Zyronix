@@ -14,6 +14,7 @@ Historical receipts do not establish current live authorization.
 | Passport V1 | Yes | Recorded | Recorded | Upstream certificate proofs only | Five-account historical receipt; three issuance authorizers | None | None |
 | Review delegation V1 | Yes | Recorded | Recorded; 21,048 bytes on Testnet | Three Atlas16 proofs | [Signed lifecycle](../deployments/delegation-testnet.json) | None | None |
 | Passport/delegation archival recovery | [Operational recovery](../archival-recovery.md) | 16 records, 5 denials, active control | Signed restore on isolated protocol 30 | Not applicable | Local only | None | None |
+| [Multi-signature administration](../multisig-admin.md) | Drill for a 2-of-3 classic account | Local protocol 30 chain | Issuer hash unchanged | Not applicable | [25 steps: 15 succeeded, 10 refused](../deployments/multisig-admin-testnet.json) | None | None |
 | Veil16 metrics | Research implementation | Recorded | No admitted certification | Python supplied-key verifier; commitments recomputed separately | None | None | None |
 | Browser reference proving | Yes | Tracked browser regressions | Browser WASM | Reference proof verifier | Historical certification | None | None |
 | ML-DSA-65 provenance | Isolated research | Recorded | Not applicable | Same-provider signatures only | Not applicable | None | None |

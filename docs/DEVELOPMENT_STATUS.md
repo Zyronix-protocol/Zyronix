@@ -1,4 +1,16 @@
-# Development status — December 24, 2026
+# Development status — December 25, 2026
+
+## December 25 — Administrator recovery and storage renewal
+
+The [multi-signature drill](multisig-admin.md) ran on Testnet: a 2-of-3
+administrator admitted a profile, replaced a lost signer, revoked a certificate
+and disabled the profile. The network refused one signature and the removed
+signer. All 22 entries of the recorded delegation deployment were
+[extended](storage-maintenance.md#recorded-testnet-renewal-of-the-delegation-deployment)
+with no value changed. Studio can now [prepare challenge transitions](challenges-v2.md#studio).
+
+Restoration of archived Testnet records, ceremony contribution checks, real
+wallet extension use and independent review remain open.
 
 ## December 24 — Clients, history lookups and signed inference
 

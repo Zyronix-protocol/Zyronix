@@ -25,6 +25,15 @@ test("the committed local receipt is internally consistent", () => {
   assert.equal(validateMultisigAdmin(committed).steps, 25);
 });
 
+test("the recorded Testnet receipt is internally consistent", () => {
+  const testnet = JSON.parse(readFileSync(new URL("../../docs/deployments/multisig-admin-testnet.json", import.meta.url)));
+  assert.equal(testnet.mode, "testnet");
+  assert.equal(validateMultisigAdmin(testnet).steps, 25);
+  assert.equal(testnet.wasm.hash, committed.wasm.hash);
+  testnet.sourceClean = false;
+  assert.throws(() => validateMultisigAdmin(testnet));
+});
+
 test("altered identity, pins and signer records are refused", () => {
   rejects(r => { r.network = Networks.PUBLIC; });
   rejects(r => { r.mode = "testnet"; r.sourceClean = false; });

@@ -12,8 +12,8 @@
 - Added a [recovery drill](docs/multisig-admin.md) for a Core V2 issuer
   administered by a 2-of-3 classic account: admission, signer replacement,
   emergency revocation and disablement, and the unrecoverable cases. An offline
-  checker verifies its receipt. Recorded on a disposable local chain only, not
-  on Testnet. No contract changed.
+  checker verifies its receipt. Recorded on a disposable local chain and then
+  on [Testnet](docs/deployments/multisig-admin-testnet.json). No contract changed.
 
 ## Circuit fingerprints for Core V2 provenance
 

@@ -230,7 +230,7 @@ needed: several independent hardware-held signers, a threshold that no one holde
 3 of 5), medium and high thresholds set so that both contract authorization and signer changes need
 the quorum, and the master key weight at zero. Soroban then enforces the account's signature
 threshold on `require_auth`. A [2-of-3 drill](multisig-admin.md) exercises such an account with
-disposable keys on a local chain; no production account exists.
+disposable keys on Testnet; no production account exists.
 
 **Recovery and rotation.** While a quorum remains, replace a lost or suspect signer with a
 `set_options` transaction on the account; the contract address and admin address do not change. Keep
@@ -277,8 +277,9 @@ current demo scripts set other values.
 
 `mock_auths` stands in for the account's signature check, and none of these cases runs against
 release WASM or a live network. The [multisignature drill](multisig-admin.md) covers thresholds,
-signer replacement and emergency disablement with release WASM on a disposable local chain. It has
-not been run on Testnet, and the recorded drill in the production gate is still outstanding.
+signer replacement and emergency disablement with release WASM on a disposable local chain and on
+Testnet. One process held every key, so the operations review and signer custody in the production gate
+are still outstanding.
 
 ## Specialist review plan
 

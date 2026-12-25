@@ -4,8 +4,15 @@
 account. It uses synthetic data and a development setup. It does not satisfy the
 [production gate](core-v2-provenance.md#production-gate) on its own.
 
-The only recorded run is on a **disposable local chain**
-([receipt](deployments/multisig-admin-local.json)). The drill has not been run on Testnet.
+It was completed on **Stellar Testnet** on 25 December 2026, ledgers 6,431,985 to 6,432,027
+([receipt](deployments/multisig-admin-testnet.json)), after a run on a disposable local chain
+([receipt](deployments/multisig-admin-local.json)). Both had the same 25 outcomes: 15 succeeded, 5 failed
+on ledger and 5 were rejected at submission. Key Testnet transactions:
+[one signature refused](https://stellar.expert/explorer/testnet/tx/1176cb8ba2fa3dd6792cc7df818b22e9c31db1f6f2faa404e414a0d9d63e6817),
+[signer replaced](https://stellar.expert/explorer/testnet/tx/347a3f6a5fdd06a6d31d2b228330ab835939ae338d1d02e5fc3e2e780669b1db),
+[removed signer refused](https://stellar.expert/explorer/testnet/tx/147fe9673cbb1b6ff0ec8258e6875bbd8195ae748cdc9e607703c79eea0e473d),
+[certificate revoked](https://stellar.expert/explorer/testnet/tx/2ab0e19674c39a297eec54acdd5772e8b116ba43bdcdd81573e0816d99079d17) and
+[profile disabled](https://stellar.expert/explorer/testnet/tx/3c470f54b0e447c2db2dbc248b67c4994afab7f62a60706e86de09d403a3d170).
 
 ## Account under test
 
@@ -110,6 +117,7 @@ are further capped at 1,000,000,000.
 
 ```sh
 node experiments/bls12-381/validate-multisig-admin.mjs docs/deployments/multisig-admin-local.json
+node experiments/bls12-381/validate-multisig-admin.mjs docs/deployments/multisig-admin-testnet.json --rpc
 node --test experiments/bls12-381/validate-multisig-admin.test.mjs
 ```
 
@@ -119,5 +127,6 @@ requires every step in order. **It does not prove that any network accepted thes
 Ledger numbers, result codes, signer snapshots and failure diagnostics are the node's statements, and
 anyone can generate a consistent receipt with their own keys. Add `--rpc` to compare hashes, ledgers,
 results and envelopes with a node you trust: Testnet for a Testnet receipt, within its retention
-window, or `ZYRONIX_RPC_URL` for a local one. The local receipt's chain no longer exists, so it can
+window, or `ZYRONIX_RPC_URL` for a local one. The Testnet receipt matched the public RPC
+on the day of the run. The local receipt's chain no longer exists, so it can
 only be checked offline. The upload envelope is omitted for size; the deployment binds the code hash.
