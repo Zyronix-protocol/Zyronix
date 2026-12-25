@@ -77,7 +77,7 @@ function envelopeSigners(transaction, expected, accounts, name) {
 }
 
 /** Verify one Soroban address consent and return the roles that signed it. */
-function consentSigners(entry, accounts, name) {
+export function consentSigners(entry, accounts, name) {
   const credentials = entry.credentials.value;
   const payload = createHash("sha256").update(
     buildAuthorizationEntryPreimage(entry, credentials.signatureExpirationLedger, Networks.TESTNET).toXDR()).digest();
