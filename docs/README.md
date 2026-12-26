@@ -27,6 +27,7 @@ A guide for model developers, protocol engineers, Stellar integrators, contribut
 
 - [ML toolkit](../tools/ml/README.md)
 - [Independent verification](../tools/verify/README.md)
+- [Portable signed-review evidence capsule](../tools/evidence/README.md) — offline byte integrity against an independently pinned SHA-256.
 - [Local setup integrity](../tools/provenance/README.md) and [signed development provenance](trusted-setup.md)
 - [Core V2 key provenance, reviewer attestations and admission governance](core-v2-provenance.md)
 - [Independent gnark vectors and WASM budgets](interop.md)

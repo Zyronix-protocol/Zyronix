@@ -1,5 +1,12 @@
 # Changelog
 
+## Portable public review evidence capsule
+
+- Added a dependency-free [evidence capsule](tools/evidence/README.md) for the
+  signed Testnet review receipt, public proofs and event capture. The canonical
+  bundle is reproducible and checked against an independently pinned SHA-256.
+  Integrity is not proof verification, ledger verification or live authorization.
+
 ## Documentation status corrections
 
 - Corrected statements that described finished work as outstanding, linked each
