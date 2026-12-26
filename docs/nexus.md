@@ -167,14 +167,42 @@ PostgreSQL, measure mixed reads, writes, concurrent sessions, lock waits and
 restart behavior. Preserve tenant composite keys, current-membership checks
 and transactional mutation semantics in the migration.
 
-For backups, use the SQLite online backup API or the CLI `.backup` command
-to obtain a consistent snapshot with WAL active. Keep it private. To restore,
-stop the service and restore to a new database path. Run
-`PRAGMA integrity_check;`, delete rows from `sessions` and `challenges` in the
-restored copy so old credentials stay revoked, and verify readiness and
-organization access before switching the path. Retain the previous database
-for rollback and do not reuse its session state. Organization access changes
-after the backup timestamp need a separate reconciliation before resuming.
+For backups, use the SQLite online backup API via `python -m services.nexus.ops backup`
+(or the SQLite CLI `.backup` command) to obtain a consistent snapshot with WAL active.
+Never copy a live WAL-mode SQLite file directly while writers are active. Keep backups
+private (`0600` permissions, outside version control).
+
+```sh
+python -m services.nexus.ops backup --source private/nexus/nexus.db --dest private/backups/nexus.backup.db
+python -m services.nexus.ops restore --backup private/backups/nexus.backup.db --dest private/restored/nexus.db --origin http://127.0.0.1:8090
+```
+
+### Restore and durable session/challenge invalidation
+
+SQLite migration `003.sql` adds a durable `auth_epoch` column to `deployment`,
+`sessions`, and `challenges`. Every session and challenge is bound to the
+`deployment.auth_epoch` active when it was issued, and `require_session` /
+`verify_challenge` reject any row whose `auth_epoch` does not match
+`deployment.auth_epoch`.
+
+`services.nexus.ops restore` enforces the following recovery boundary:
+
+1. **Isolated destination:** Refuses to overwrite an existing database path; always restores to a new path.
+2. **Integrity verification:** Runs `PRAGMA integrity_check`, `PRAGMA foreign_key_check`, schema version validation, and deployment `(origin, network_id)` checks.
+3. **Durable credential invalidation:** Increments `deployment.auth_epoch` in the restored database and purges pre-restore rows from `sessions` and `challenges`. Even if pre-restore rows were preserved or reinserted, they remain permanently rejected because their `auth_epoch` is stale, and this invalidation survives process restarts.
+4. **Tenant preservation:** Organizations, memberships, projects, agent metadata versions, and audit history are preserved intact, and a `nexus.database_restored` audit entry is appended.
+5. **Post-restore verification:** Start Nexus against the restored path, confirm `/readyz` returns 200, confirm pre-restore session/challenge cookies receive HTTP 401, and verify a fresh SEP-53 sign-in can access restored organizations before switching traffic.
+
+Because backups taken during active writes capture a consistent SQLite snapshot
+boundary, writes committed before the snapshot are present, writes committed
+after the snapshot are absent, and in-flight transactions are rolled back by
+SQLite recovery. Retain the previous database for rollback and reconcile any
+post-backup membership or organization changes separately.
+
+Automated verification of this flow (concurrent writes during backup, restore to
+new paths, SQLite integrity checks, session/challenge invalidation across
+restarts, and indexer resume) is implemented in `ops/drills/backup_restore_drill.py`
+and `services/nexus/test_restore_invalidation.py` (run by `.github/workflows/ops-monitoring-restore.yml`).
 
 The runnable service is for private development. Public deployment requires
 a reviewed HTTPS proxy configuration, concurrency and rate limits, bounded

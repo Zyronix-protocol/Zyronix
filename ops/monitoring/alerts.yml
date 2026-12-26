@@ -1,0 +1,85 @@
+# Portable self-hosted alert rules for Zyronix Indexer and Nexus operations (#85).
+# Compatible with Prometheus/Alertmanager or the local zero-dependency evaluator
+# in services/indexer/alerts.py. No paid monitoring platform is required.
+
+groups:
+  - name: zyronix_operations
+    interval: 30s
+    rules:
+      - alert: ZyronixIndexerStalled
+        expr: zyronix_indexer_lag_ledgers > 50 or zyronix_indexer_seconds_since_last_sync > 300
+        for: 5m
+        labels:
+          severity: warning
+          service: indexer
+        annotations:
+          summary: "Zyronix indexer has stalled or fallen behind the observed ledger tip"
+          threshold: "lag_ledgers > 50 or seconds_since_last_sync > 300"
+          recovery_condition: "lag_ledgers <= 50 and seconds_since_last_sync <= 300 with gap_detected == 0"
+          response: >-
+            1. Check Soroban RPC connectivity and getHealth status.
+            2. Inspect indexer sync logs for repeated timeouts, HTTP 5xx, or write_errors.
+            3. Query read-only /v1/ops/health to confirm indexed_through_ledger, observed_latest_ledger, and last_sync_at_unix.
+            4. Resume bounded sync once RPC connectivity is restored; never delete or fast-forward a checkpoint.
+
+      - alert: ZyronixIndexerUnrecoverableGap
+        expr: zyronix_indexer_gap_detected == 1 and zyronix_indexer_gap_kind != "testnet_reset"
+        for: 1m
+        labels:
+          severity: critical
+          service: indexer
+        annotations:
+          summary: "Zyronix indexer recorded an unrecoverable continuity or retention gap"
+          threshold: "gap_detected == 1 and gap_kind != testnet_reset"
+          recovery_condition: "gap_detected == 0 on a verified, reconciled database"
+          response: >-
+            1. Do NOT delete the gap marker or skip missing ledgers to make the index appear healthy.
+            2. Preserve the existing SQLite database as forensic evidence.
+            3. Inspect the source chain or a history-capable RPC provider for the missing ledger range.
+            4. Reconcile events and initialize a new database at a verified retained ledger, then verify no events were duplicated or omitted.
+
+      - alert: ZyronixStellarTestnetReset
+        expr: zyronix_indexer_gap_detected == 1 and zyronix_indexer_gap_kind == "testnet_reset"
+        for: 1m
+        labels:
+          severity: critical
+          service: indexer
+        annotations:
+          summary: "Stellar Testnet reset or ledger history divergence detected"
+          threshold: "gap_detected == 1 and gap_kind == testnet_reset"
+          recovery_condition: "New database initialized against the post-reset contract deployment and gap_detected == 0"
+          response: >-
+            1. Treat this as a network reset, not a transient RPC outage.
+            2. Confirm whether Stellar Testnet reset its ledger history or contract IDs.
+            3. Archive the pre-reset indexer database; do not reuse old cursors or transaction references against the new ledger history.
+            4. Redeploy or verify pinned Testnet contract IDs, initialize fresh indexer databases at a post-reset retained ledger, and resume sync.
+
+      - alert: ZyronixLowDiskSpaceWarning
+        expr: zyronix_volume_free_percent < 20 or zyronix_volume_free_bytes < 1073741824
+        for: 5m
+        labels:
+          severity: warning
+          service: storage
+        annotations:
+          summary: "Available disk space on Indexer/Nexus persistence volume is below warning threshold"
+          threshold: "free_percent < 20% or free_bytes < 1 GiB"
+          recovery_condition: "free_percent >= 20% and free_bytes >= 1 GiB"
+          response: >-
+            1. Inspect SQLite database and -wal file growth via /v1/ops/health db_size_bytes.
+            2. Expand the persistence volume or archive old rotated backups off-volume.
+            3. Never delete active SQLite database files or -wal/-shm files automatically.
+
+      - alert: ZyronixLowDiskSpaceCritical
+        expr: zyronix_volume_free_percent < 10 or zyronix_volume_free_bytes < 268435456
+        for: 1m
+        labels:
+          severity: critical
+          service: storage
+        annotations:
+          summary: "Critical low disk space on Indexer/Nexus persistence volume; SQLite writes at risk"
+          threshold: "free_percent < 10% or free_bytes < 256 MiB"
+          recovery_condition: "free_percent >= 10% and free_bytes >= 256 MiB"
+          response: >-
+            1. Immediately pause non-essential local processes writing to the same volume to prevent SQLite write failures.
+            2. Take a consistent SQLite online backup to a separate volume with sufficient space.
+            3. Expand the volume or migrate to a larger disk; never delete active .db, -wal, or -shm files.

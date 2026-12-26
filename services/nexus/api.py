@@ -289,9 +289,10 @@ class Context:
             raise ApiError(429, "challenge_capacity", "Challenge capacity reached. Try again shortly")
         nonce, browser_token = auth.token(), auth.token()
         expire = self.now + auth.CHALLENGE_TTL
+        epoch = self.db.execute("SELECT auth_epoch FROM deployment WHERE singleton = 1").fetchone()[0]
         self.db.execute(
-            "INSERT INTO challenges (id, account, browser_digest, expires_at) VALUES (?, ?, ?, ?)",
-            (nonce, account, auth.digest(browser_token), expire),
+            "INSERT INTO challenges (id, account, browser_digest, expires_at, auth_epoch) VALUES (?, ?, ?, ?, ?)",
+            (nonce, account, auth.digest(browser_token), expire, epoch),
         )
         self.set_cookie(self.app.challenge_cookie, browser_token, auth.CHALLENGE_TTL)
         return {

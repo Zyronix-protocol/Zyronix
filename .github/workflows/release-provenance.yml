@@ -1,0 +1,234 @@
+name: Release Provenance and Independent Rebuild
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    paths:
+      - "experiments/bls12-381/**"
+      - "rust-toolchain.toml"
+      - ".github/workflows/release-provenance.yml"
+  workflow_dispatch:
+
+# Least privilege by default. Signing identity (id-token: write) is granted ONLY
+# to the protected sign-provenance job and never to pull requests.
+permissions:
+  contents: read
+
+env:
+  CARGO_BUILD_JOBS: "2"
+  CARGO_INCREMENTAL: "0"
+  TZ: "UTC"
+  LC_ALL: "C"
+
+jobs:
+  build-env-a:
+    name: Independent Clean Build A
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Build release WASM artifacts (Environment A)
+        working-directory: experiments/bls12-381
+        env:
+          RUSTFLAGS: "--remap-path-prefix=${{ github.workspace }}=/zyronix-src --remap-path-prefix=${{ runner.temp }}=/zyronix-tmp"
+        run: |
+          rustup show
+          cargo build --locked --release --target wasm32v1-none --lib
+          cargo build --locked --release --target wasm32v1-none -p zyronix-capability-gate
+          cargo build --locked --release --target wasm32v1-none -p zyronix-agent-passport
+          cargo build --locked --release --target wasm32v1-none -p zyronix-review-delegation
+      - name: Generate release manifest and SBOM (Environment A)
+        working-directory: experiments/bls12-381
+        run: |
+          mkdir -p "$RUNNER_TEMP/release-a"
+          python release_manifest.py create --repository "${{ github.repository }}" > "$RUNNER_TEMP/release-a/release-manifest.json"
+          python release_manifest.py check --manifest "$RUNNER_TEMP/release-a/release-manifest.json"
+          python release_manifest.py sbom > "$RUNNER_TEMP/release-a/sbom.json"
+          cp target/wasm32v1-none/release/zyronix_bls_experiment.wasm \
+             target/wasm32v1-none/release/zyronix_capability_gate.wasm \
+             target/wasm32v1-none/release/zyronix_agent_passport.wasm \
+             target/wasm32v1-none/release/zyronix_review_delegation.wasm \
+             "$RUNNER_TEMP/release-a/"
+          sha256sum "$RUNNER_TEMP/release-a"/*.wasm "$RUNNER_TEMP/release-a/release-manifest.json" > "$RUNNER_TEMP/release-a/SHA256SUMS"
+      - name: Upload Environment A build outputs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-wasm-env-a
+          path: ${{ runner.temp }}/release-a
+          retention-days: 14
+          if-no-files-found: error
+
+  build-env-b:
+    name: Independent Clean Build B
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout immutable revision into distinct workspace path
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: independent-rebuild-b
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Build release WASM artifacts (Environment B, isolated Cargo home)
+        working-directory: independent-rebuild-b/experiments/bls12-381
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-home-b
+          RUSTFLAGS: "--remap-path-prefix=${{ github.workspace }}/independent-rebuild-b=/zyronix-src --remap-path-prefix=${{ runner.temp }}=/zyronix-tmp"
+        run: |
+          rustup show
+          cargo build --locked --release --target wasm32v1-none --lib
+          cargo build --locked --release --target wasm32v1-none -p zyronix-capability-gate
+          cargo build --locked --release --target wasm32v1-none -p zyronix-agent-passport
+          cargo build --locked --release --target wasm32v1-none -p zyronix-review-delegation
+      - name: Generate release manifest (Environment B)
+        working-directory: independent-rebuild-b/experiments/bls12-381
+        run: |
+          mkdir -p "$RUNNER_TEMP/release-b"
+          python release_manifest.py create --repository "${{ github.repository }}" > "$RUNNER_TEMP/release-b/release-manifest.json"
+          python release_manifest.py check --manifest "$RUNNER_TEMP/release-b/release-manifest.json"
+          cp target/wasm32v1-none/release/zyronix_bls_experiment.wasm \
+             target/wasm32v1-none/release/zyronix_capability_gate.wasm \
+             target/wasm32v1-none/release/zyronix_agent_passport.wasm \
+             target/wasm32v1-none/release/zyronix_review_delegation.wasm \
+             "$RUNNER_TEMP/release-b/"
+          sha256sum "$RUNNER_TEMP/release-b"/*.wasm "$RUNNER_TEMP/release-b/release-manifest.json" > "$RUNNER_TEMP/release-b/SHA256SUMS"
+      - name: Upload Environment B build outputs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-wasm-env-b
+          path: ${{ runner.temp }}/release-b
+          retention-days: 14
+          if-no-files-found: error
+
+  reproducibility-gate:
+    name: Compare Independent Builds and Run Provenance Negative Tests
+    runs-on: ubuntu-24.04
+    needs: [build-env-a, build-env-b]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-wasm-env-a
+          path: ${{ runner.temp }}/compare/env-a
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-wasm-env-b
+          path: ${{ runner.temp }}/compare/env-b
+      - name: Compare SHA-256 hashes and metadata across clean environments
+        working-directory: experiments/bls12-381
+        run: |
+          python release_manifest.py compare \
+            --first "$RUNNER_TEMP/compare/env-a/release-manifest.json" \
+            --second "$RUNNER_TEMP/compare/env-b/release-manifest.json" \
+            --env-a clean-env-a \
+            --env-b clean-env-b \
+            --report "$RUNNER_TEMP/reproducibility-report.json"
+      - name: Upload reproducibility diagnostic report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: reproducibility-report
+          path: ${{ runner.temp }}/reproducibility-report.json
+          retention-days: 14
+      - name: Run manifest and provenance verification unit and negative tests
+        working-directory: experiments/bls12-381
+        run: |
+          python -m unittest -v test_release_manifest test_release_provenance
+
+  sign-provenance:
+    name: Sign Release Provenance (Short-Lived OIDC)
+    runs-on: ubuntu-24.04
+    needs: [reproducibility-gate]
+    # Strict fork PR and untrusted event guard: signing identity is never exposed
+    # to pull_request, pull_request_target, or non-authoritative repositories.
+    if: >-
+      github.event_name != 'pull_request' &&
+      github.event_name != 'pull_request_target' &&
+      github.repository == 'Zyronix-protocol/Zyronix' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-wasm-env-a
+          path: ${{ runner.temp }}/sign-input
+      - name: Re-verify artifact digests against manifest prior to signing
+        working-directory: experiments/bls12-381
+        run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          import os
+          root = Path(os.environ["RUNNER_TEMP"]) / "sign-input"
+          manifest = json.loads((root / "release-manifest.json").read_text())
+          assert manifest["source"]["commit"] == os.environ["GITHUB_SHA"], "commit mismatch"
+          assert manifest["source"]["repository"] == os.environ["GITHUB_REPOSITORY"], "repo mismatch"
+          for entry in manifest["artifacts"]:
+              name = Path(entry["path"]).name
+              actual = hashlib.sha256((root / name).read_bytes()).hexdigest()
+              assert actual == entry["sha256"], f"{name}: sha256 mismatch before signing"
+          print("Pre-signing manifest and WASM digest check passed.")
+          PY
+      - name: Attest build provenance for manifest and release WASM artifacts
+        id: attest
+        uses: actions/attest-build-provenance@c074443f1aee8d4aeeae555aebba3282517141b2 # v2.2.3
+        with:
+          subject-path: |
+            ${{ runner.temp }}/sign-input/release-manifest.json
+            ${{ runner.temp }}/sign-input/zyronix_bls_experiment.wasm
+            ${{ runner.temp }}/sign-input/zyronix_capability_gate.wasm
+            ${{ runner.temp }}/sign-input/zyronix_agent_passport.wasm
+            ${{ runner.temp }}/sign-input/zyronix_review_delegation.wasm
+      - name: Verify signed provenance with independent verifier command
+        working-directory: experiments/bls12-381
+        run: |
+          python verify_provenance.py \
+            --manifest "$RUNNER_TEMP/sign-input/release-manifest.json" \
+            --artifact "$RUNNER_TEMP/sign-input/zyronix_bls_experiment.wasm" \
+            --artifact "$RUNNER_TEMP/sign-input/zyronix_capability_gate.wasm" \
+            --artifact "$RUNNER_TEMP/sign-input/zyronix_agent_passport.wasm" \
+            --artifact "$RUNNER_TEMP/sign-input/zyronix_review_delegation.wasm" \
+            --bundle "${{ steps.attest.outputs.bundle-path }}" \
+            --repository "${{ github.repository }}" \
+            --workflow ".github/workflows/release-provenance.yml" \
+            --revision "${{ github.sha }}"
+      - name: Upload signed provenance bundle with manifest and SBOM
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-provenance-bundle
+          path: |
+            ${{ runner.temp }}/sign-input/release-manifest.json
+            ${{ runner.temp }}/sign-input/sbom.json
+            ${{ runner.temp }}/sign-input/*.wasm
+            ${{ steps.attest.outputs.bundle-path }}
+          retention-days: 90
+          if-no-files-found: error

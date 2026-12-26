@@ -1,0 +1,68 @@
+name: Operational Monitoring and Backup/Restore Drill
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    paths:
+      - "services/indexer/**"
+      - "services/nexus/**"
+      - "ops/**"
+      - ".github/workflows/ops-monitoring-restore.yml"
+  workflow_dispatch:
+
+# Strictly read-only workflow permissions. Operational drills never hold
+# release-signing or attestation identities.
+permissions:
+  contents: read
+
+jobs:
+  indexer-health-and-alerts:
+    name: Indexer Read-Only Health, Privacy, and Alert Lifecycle
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Validate alert rules file structure
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          text = Path("ops/monitoring/alerts.yml").read_text(encoding="utf-8")
+          for alert in (
+              "ZyronixIndexerStalled",
+              "ZyronixIndexerUnrecoverableGap",
+              "ZyronixStellarTestnetReset",
+              "ZyronixLowDiskSpaceWarning",
+              "ZyronixLowDiskSpaceCritical",
+          ):
+              assert f"alert: {alert}" in text, f"missing alert rule {alert}"
+          print("All required alert rules are present in ops/monitoring/alerts.yml.")
+          PY
+      - name: Run indexer operational health and privacy unit tests
+        run: python -m unittest discover -s services/indexer -p 'test_ops_health.py' -v
+      - name: Run RPC failure and alert activation/clearance demonstration
+        run: python ops/drills/alert_demo.py
+
+  backup-and-restore-drill:
+    name: Indexer and Nexus Automated Backup and Restore Drill
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install Nexus Python requirements
+        run: python -m pip install -r services/nexus/requirements.txt
+      - name: Run Nexus restore and durable auth_epoch invalidation tests
+        run: python -m unittest discover -s services/nexus -p 'test_restore_invalidation.py' -v
+      - name: Run automated concurrent-write backup and restore drill
+        run: python ops/drills/backup_restore_drill.py
+      - name: Run operational drill unittest suite
+        run: python -m unittest discover -s ops/drills -v

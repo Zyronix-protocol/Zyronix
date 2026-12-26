@@ -69,8 +69,9 @@ def verify_challenge(db, now, origin, challenge_id, browser_token, signature):
     if not browser_token:
         raise denied
     row = db.execute(
-        "SELECT account, browser_digest, expires_at FROM challenges"
-        " WHERE id = ? AND expires_at > ? AND consumed_at IS NULL",
+        "SELECT c.account, c.browser_digest, c.expires_at FROM challenges c"
+        " JOIN deployment d ON d.singleton = 1 AND c.auth_epoch = d.auth_epoch"
+        " WHERE c.id = ? AND c.expires_at > ? AND c.consumed_at IS NULL",
         (challenge_id, now),
     ).fetchone()
     if row is None or not hmac.compare_digest(row["browser_digest"], digest(browser_token)):
@@ -87,8 +88,9 @@ def verify_challenge(db, now, origin, challenge_id, browser_token, signature):
 
 def require_session(db, now, session_token):
     session = session_token and db.execute(
-        "SELECT account, expires_at, absolute_expiration FROM sessions"
-        " WHERE token_digest = ? AND expires_at > ?",
+        "SELECT s.account, s.expires_at, s.absolute_expiration FROM sessions s"
+        " JOIN deployment d ON d.singleton = 1 AND s.auth_epoch = d.auth_epoch"
+        " WHERE s.token_digest = ? AND s.expires_at > ?",
         (digest(session_token), now),
     ).fetchone()
     if not session:
@@ -104,8 +106,10 @@ def require_csrf(session_token, provided):
 def new_session(db, now, account, absolute_expiration):
     session = token()
     expires_at = min(now + SESSION_TTL, absolute_expiration)
+    epoch = db.execute("SELECT auth_epoch FROM deployment WHERE singleton = 1").fetchone()[0]
     db.execute(
-        "INSERT INTO sessions VALUES (?, ?, ?, ?)",
-        (digest(session), account, expires_at, absolute_expiration),
+        "INSERT INTO sessions (token_digest, account, expires_at, absolute_expiration, auth_epoch)"
+        " VALUES (?, ?, ?, ?, ?)",
+        (digest(session), account, expires_at, absolute_expiration, epoch),
     )
     return session, expires_at
