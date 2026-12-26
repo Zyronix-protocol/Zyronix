@@ -1,5 +1,12 @@
 # Changelog
 
+## Documentation status corrections
+
+- Corrected statements that described finished work as outstanding, linked each
+  to its evidence, and separated the BN254 reference from Core V2 in the
+  [threat table](docs/privacy.md#threats-and-mitigations). Independent review,
+  real wallet extension use and a Testnet restore remain open.
+
 ## Testnet renewal of the delegation deployment
 
 - Extended all 22 recorded delegation entries on Testnet in three confirmed

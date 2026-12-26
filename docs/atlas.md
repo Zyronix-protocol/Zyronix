@@ -1,6 +1,6 @@
 # Atlas16 — experimental hidden-score evaluation
 
-Atlas16 is a separate experimental Groth16 relation. It evaluates sixteen ordered private binary classification rows and proves that at least a public minimum number are correct. It does not reveal the exact correct count. It is **not** compatible with the existing v1 certificate semantics and must not be registered as a v1 profile. No Atlas contract is deployed.
+Atlas16 is a separate experimental Groth16 relation. It evaluates sixteen ordered private binary classification rows and proves that at least a public minimum number are correct. It does not reveal the exact correct count. It is **not** compatible with the existing v1 certificate semantics and must not be registered as a v1 profile. No contract for this BN254 relation is deployed. A separate BLS12-381 version is used by the experimental [Core V2](core-v2-integration.md) issuer on Testnet.
 
 ## Statement
 
@@ -41,7 +41,7 @@ The scalar context 1 is offline only. The verifier explicitly selects the relati
 | Proof point bytes | 256 | 256 |
 | Score disclosure | Exact count | Minimum bound only |
 
-These are measured setup-mode constraint counts and wire-format sizes, not production throughput estimates. Actual on-chain certification costs for Atlas have not been measured. The current contract's native pairing implementation is exercised by an added host interoperability test; versioned Atlas profile and certificate semantics are outstanding.
+These are measured setup-mode constraint counts and wire-format sizes, not production throughput estimates. On-chain certification costs for this BN254 relation have not been measured; its native pairing is exercised by a host interoperability test. Versioned Atlas profiles and certificates exist only in Core V2, for the separate BLS12-381 relation. One such certification on Testnet simulated 68,896,349 instructions and was charged 369,299 stroops (`certify_first` in the [receipt](deployments/delegation-testnet.json)). That is a single synthetic run, not a cost forecast.
 
 ## Security and next integration
 
