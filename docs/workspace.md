@@ -24,4 +24,11 @@ Wallet access uses Freighter on Testnet; signing remains explicit and independen
 
 ## Next gates
 
-Versioned BLS certification, challenge and agent contracts; actual public deployment of the expanded workspace; full browser accessibility/end-to-end checks; authenticated optional organization workspace with replay-resistant signed challenges; database migrations and operational monitoring. Do not claim these planned capabilities are implemented.
+Implemented, experimental and without independent review:
+
+- Core V2 [certification](core-v2-integration.md), [challenge](challenges-v2.md), [passport](agent-passports-v1.md) and [delegation](delegation-v1.md) contracts, with Testnet receipts.
+- [Automated Chromium checks](studio-browser-coverage.md), including accessibility, with a synthetic wallet and RPC.
+- A local [Nexus backend](nexus.md) with replay-resistant signed challenges, organizations and database migrations.
+- [Monitoring alert rules](../ops/monitoring/alerts.yml) and a [backup and restore drill](../ops/drills/backup_restore_drill.py), without evidence from a deployed service.
+
+Still open: confirmed use of the real wallet extension, [Firefox and WebKit checks](https://github.com/Zyronix-protocol/Zyronix/issues/72), a full accessibility audit, [ledger-verified sign-in](https://github.com/Zyronix-protocol/Zyronix/issues/84), and a reviewed public deployment of the expanded workspace and backend. Do not claim these are complete.

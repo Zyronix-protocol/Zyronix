@@ -50,8 +50,10 @@ base fee. Simulate each intended transaction against trusted Testnet RPC,
 enforce a total fee cap including the resource fee, and inspect the exact
 envelope and authorization entries before signing. The controller authorizes
 issuance, the subject authorizes submission, and either can authorize revocation.
-The source account alone may be insufficient. Automated fee-capped preparation
-and CLI support remain outstanding.
+The source account alone may be insufficient. The [unsigned CLI](delegation-cli.md)
+prepares fee-capped envelopes when the source account is the only required
+authorizer ([source](../sdk/python/zyronix/delegation_cli.py),
+[tests](../sdk/python/tests/test_delegation_cli.py)). It never signs or submits.
 
 Each history call verifies the exact Testnet passphrase, all three live
 executable pins, and the registry and delegation bindings. The grant read
@@ -64,7 +66,13 @@ evaluates the live policy atomically when it accepts or denies a submission.
 
 The tests reconstruct the grant ID from the public release WASM fixture and
 exercise the wire boundary with synthetic RPC responses. The fixture represents
-a local host invocation. Signed Testnet delegation and archival recovery remain
-outstanding under [issue #25](https://github.com/Zyronix-protocol/Zyronix/issues/25).
+a local host invocation. A separate Node runner completed the
+[signed Testnet lifecycle](delegation-v1.md#signed-testnet-review-delegation)
+([receipt](deployments/delegation-testnet.json)); no signed run has used this
+Python client. Archival recovery is recorded on an
+[isolated local network](archival-recovery.md#recorded-local-exercise) only.
+A Testnet restore remains open in
+[issue #87](https://github.com/Zyronix-protocol/Zyronix/issues/87), and there has
+been no independent review.
 See the [delegation contract specification](delegation-v1.md) and
 [fixture](../tools/verify/fixtures/delegation-v1.json).

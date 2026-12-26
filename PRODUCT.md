@@ -24,7 +24,7 @@ Zyronix makes Stellar the shared verification and policy layer. It does not run 
 | Security researcher | Test soundness and wire compatibility | Reproduce proof vectors and negative cases independently |
 | Operator | Keep the verifier and records available | Inspect storage lifetimes and recover without destroying history |
 | Explorer user | Understand a certificate | View chain-derived state, scope, provenance and errors without signing |
-| Agent developer (target) | Establish capabilities to other software | Prove exact identity and capability bindings, not self-reported credentials |
+| Agent developer (experimental) | Establish capabilities to other software | Prove exact identity and capability bindings, not self-reported credentials |
 
 ## Implemented journeys
 
@@ -61,14 +61,14 @@ An operator indexes public certification/revocation events, reports continuity g
 | ZK-03 | Key and circuit artifact integrity | Manifest verification, altered digest tests; ceremony still required |
 | ST-01 | Native Soroban verification | Successful proof-backed Testnet certificate and negative simulation |
 | ST-02 | Composable policy | Separate downstream contract reads correct subject; wrong subject denied |
-| ST-03 | State lifecycle | TTL inspection implemented; local archive/restore exercise outstanding |
+| ST-03 | State lifecycle | TTL inspection implemented; archive and restore recorded on disposable local networks for the [BN254 reference](docs/deployments/local-archival-p30.json), [Core V2 challenges](docs/deployments/local-bls-challenge-archival-p30.json) and [passports and delegation](docs/deployments/local-delegation-archival-p30.json); Testnet restore outstanding ([#87](https://github.com/Zyronix-protocol/Zyronix/issues/87)) |
 | OP-01 | Durable history | Restart, duplicate, gap/reset tests and actual event retrieval |
 | DX-01 | Reproducible usage | CLI, SDK examples, fresh smoke pipeline and documented errors |
-| UI-01 | Honest explorer and accessible site | Current source checks, explicit subject, error states; browser review pending |
-| GOV-01 | Recoverable administration and immutable policy versions | Target; requires migration and authorization tests |
-| PRIV-01 | Hidden-score and selective disclosure profiles | Target; requires new relation, public-input semantics and leakage analysis |
-| AI-01 | Larger bounded models and additional metrics | Target; measured constraints, independent vectors and native verification |
-| AG-01 | Agent capability passport | Target; explicit identity, model and execution bindings |
+| UI-01 | Honest explorer and accessible site | Current source checks, explicit subject, error states; [automated Chromium checks](docs/studio-browser-coverage.md) with a synthetic wallet; real wallet extension unconfirmed |
+| GOV-01 | Recoverable administration and immutable policy versions | BN254 reference: administrator handover and immutable policy versions implemented, with [authorization and migration tests](contracts/zyronix/src/governance/tests.rs) and a [Testnet receipt](docs/deployments/governance-testnet.json). Core V2: immutable policies and a fixed administrator address, with signer replacement shown in a [Testnet drill](docs/multisig-admin.md); administrator transfer is a target ([#76](https://github.com/Zyronix-protocol/Zyronix/issues/76)) |
+| PRIV-01 | Hidden-score and selective disclosure profiles | Hidden-score thresholds implemented: [Atlas16](docs/atlas.md), with a [Core V2 Testnet receipt](docs/deployments/bls-testnet.json), and off-chain [Veil16 metrics](docs/veil-metrics.md). Selective disclosure and leakage analysis ([#83](https://github.com/Zyronix-protocol/Zyronix/issues/83)) are targets |
+| AI-01 | Larger bounded models and additional metrics | Partial: sixteen-row [Atlas16](docs/atlas.md), off-chain [Veil16 metrics](docs/veil-metrics.md) and bounded [Horizon2 inference](docs/horizon-inference.md). Larger models are a target and need measured constraints, independent vectors and native verification |
+| AG-01 | Agent capability passport | Experimental [Passport V1](docs/agent-passports-v1.md) binds identity, model and benchmark, with a [signed Testnet receipt](docs/deployments/agent-passport-testnet.json). It does not prove ongoing execution; independent review outstanding |
 
 See [development status](docs/DEVELOPMENT_STATUS.md) for actual evidence rather than treating requirements as completed work.
 
@@ -96,4 +96,4 @@ A reference release needs passing test suites, verified deployment evidence, acc
 
 ## Experimental Atlas extension
 
-Atlas16 is a working local sixteen-row threshold-proof relation with independent verification. Its exact count is private and its public threshold has different semantics from v1 score. It cannot be admitted into v1 certification; reviewed versioned profile/policy support is still required. See [Atlas16 specification](docs/atlas.md).
+Atlas16 is a working local sixteen-row threshold-proof relation with independent verification. Its exact count is private and its public threshold has different semantics from v1 score. It cannot be admitted into v1 certification. A separate BLS12-381 version has experimental versioned profiles and policies in [Core V2](docs/core-v2-integration.md); independent review of them is still required. See [Atlas16 specification](docs/atlas.md).

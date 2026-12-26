@@ -28,14 +28,16 @@ No external AI API is needed for local reference inference or proof generation. 
 | Invalid or noncanonical point | Fixed wire widths, canonical fields, host validation, independent subgroup tests | More independent generated vectors |
 | Cross-network or contract replay | Context includes network/verifier/profile/subject/nonce | Keep binding in all versions |
 | Repeated issuance | Certificate ID includes profile/subject/nonce; duplicate denied | Archival recovery must preserve IDs |
-| Unauthorized profile registration | Admin and both artifact owner auth | Key compromise and lockout need governance |
+| Unauthorized profile registration | Admin and both artifact owner auth | Key compromise and lockout remain risks. BN254 supports [administrator handover](governance.md); the Core V2 administrator address is fixed, so [recovery](multisig-admin.md#limits-and-recovery) depends on the account's signers |
 | Malicious or weak verification key | Shape/curve checks and authorized profile | Key does not identify relation by itself; independent review and ceremony needed |
 | Setup compromise | Development-only setup, explicit local manifest status | No independently verified MPC transcript yet |
 | Benchmark manipulation | Ordered committed dataset and exact relation | Quality, selection, label truth and contamination need governance |
 | Salt guessing or reuse | Independent CSPRNG preparation | Do not disclose salts; low entropy model/data remain sensitive |
-| Misleading privacy claims | Public/private field documentation | Hidden metrics and separate-party privacy need new protocols |
-| Policy administrator changes rules | On-chain current-rule semantics | Immutable versions, rotation and governance outstanding |
-| Archived state or reset | Fail closed, TTL inspection, sticky index gaps | Live restoration and resource evidence outstanding |
+| Misleading privacy claims | Public/private field documentation | Hidden thresholds have experimental relations ([Atlas16](atlas.md), off-chain [Veil16](veil-metrics.md)); leakage from repeated queries is unmeasured ([#83](https://github.com/Zyronix-protocol/Zyronix/issues/83)). Separate-party privacy needs new protocols |
+| Policy administrator changes rules (BN254 reference) | [Immutable policy versions](governance.md#choose-how-to-follow-policy-changes) that consumers can pin, and two-step administrator handover ([tests](../contracts/zyronix/src/governance/tests.rs), [Testnet receipt](deployments/governance-testnet.json)) | Consumers that follow the mutable head accept rule changes; no production custody or independent review |
+| Policy administrator changes rules (Core V2) | [Content-addressed policies](../experiments/bls12-381/src/registry.rs) that cannot be edited; signer replacement on a 2-of-3 account shown in a [Testnet drill](multisig-admin.md) | The administrator address cannot be transferred ([#76](https://github.com/Zyronix-protocol/Zyronix/issues/76)); losing two of the three signers on that account is unrecoverable; no independent review |
+| Archived state or reset (BN254 reference) | Fail closed, TTL inspection, sticky index gaps; [local restore with measured fees](deployments/local-archival-p30.json) | No Testnet restore recorded |
+| Archived state or reset (Core V2) | Fail closed; local restores of [challenge](deployments/local-bls-challenge-archival-p30.json) and [passport and delegation](archival-recovery.md#recorded-local-exercise) records; [Testnet renewal](storage-maintenance.md#recorded-testnet-renewal-of-the-delegation-deployment) of live delegation entries | Renewal is not restoration: a Testnet restore is outstanding ([#87](https://github.com/Zyronix-protocol/Zyronix/issues/87)) |
 | Untrusted RPC/indexer | Explicit reference address, continuity checks, authoritative false | Independently choose trusted provider; no light-client consensus proof |
 | UI subject confusion | Explicit expected subject and scope checks | Integrators must derive subject from action, not certificate itself |
 | DoS/resource exhaustion | Bounded v1 circuit, limited index windows/API pages | Resource regressions and production rate limits needed |
