@@ -17,10 +17,11 @@ the [independent WASM release workflow](../.github/workflows/release-provenance.
 Nexus still uses SQLite WAL on a local filesystem and the indexer uses separate
 SQLite event databases. No database migration or service deployment was made.
 
-The existing Vercel project `zyronix` has a READY production deployment
+The existing Vercel project `zyronix` produced READY deployment
 `dpl_3R6TSuA8WisXCnpj43CwX7s64EUE` from
-[`82af27a`](https://github.com/Zyronix-protocol/Zyronix/commit/82af27ac4673d963a22952d4081768d97b66b0e2) at
-[zyronix-chi.vercel.app](https://zyronix-chi.vercel.app/). The site returned
+[`82af27a`](https://github.com/Zyronix-protocol/Zyronix/commit/82af27ac4673d963a22952d4081768d97b66b0e2),
+then aliased it at [zyronix-chi.vercel.app](https://zyronix-chi.vercel.app/).
+The site returned
 HTTP 200 after redeployment; the captured Chromium screenshots below are from
 the preceding site build `dpl_C8EL44Bfbwk2MgcxAANdFdvjY34C`, whose
 website source was unchanged by this release-engineering commit:

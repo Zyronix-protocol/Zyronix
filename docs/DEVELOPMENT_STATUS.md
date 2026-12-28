@@ -31,8 +31,9 @@ The [release provenance workflow](https://github.com/Zyronix-protocol/Zyronix/ac
 passed two clean builds, negative tests, signing and verification; the
 [operations workflow](https://github.com/Zyronix-protocol/Zyronix/actions/runs/52271309422)
 and [full CI](https://github.com/Zyronix-protocol/Zyronix/actions/runs/52271309414)
-passed. Vercel deployment `dpl_3R6TSuA8WisXCnpj43CwX7s64EUE` is READY and
-aliased at [the public site](https://zyronix-chi.vercel.app/). Nexus remains
+passed. Vercel deployment `dpl_3R6TSuA8WisXCnpj43CwX7s64EUE` was READY
+and served at [the public site](https://zyronix-chi.vercel.app/) following
+that commit. Nexus remains
 local, and a complete external application
 journey is blocked by missing hosted storage, model/evaluation resources and
 real wallet acceptance. Mainnet remains blocked.
