@@ -2,6 +2,15 @@
 
 **Private Intelligence. Public Proof.** Zyronix is developer infrastructure for cryptographically verifiable AI evaluation and programmable trust on Stellar. This specification separates the implemented reference product from target capabilities.
 
+For an externally accessible experimental pilot, use the [bounded Testnet review
+guide](docs/pilot-testnet.md). The [deployment runbook](docs/deployment-testnet.md)
+separates the public static browser workspace from the durable Nexus and indexer
+services. The existing website does not make local Nexus organizations, projects,
+model records and evaluations a single hosted application journey.
+The [V8.6 synthetic Testnet receipt](docs/deployments/v86-testnet.json) records
+a fresh Atlas16 proof, certificate, pinned consumer action and revocation.
+Its development key and setup are not reviewed production trust anchors.
+
 Experimental local extensions now include [bounded inference](docs/horizon-inference.md),
 [application authentication and tenant resources](docs/nexus.md), and
 [Python review delegation](docs/delegation-python.md). They have separate trust

@@ -39,7 +39,8 @@ jobs:
       - name: Build release WASM artifacts (Environment A)
         working-directory: experiments/bls12-381
         env:
-          RUSTFLAGS: "--remap-path-prefix=${{ github.workspace }}=/zyronix-src --remap-path-prefix=${{ runner.temp }}=/zyronix-tmp"
+          CARGO_HOME: ${{ runner.temp }}/cargo-home-a
+          RUSTFLAGS: "--remap-path-prefix=${{ github.workspace }}=/zyronix-src --remap-path-prefix=${{ runner.temp }}=/zyronix-tmp --remap-path-prefix=${{ runner.temp }}/cargo-home-a=/zyronix-cargo"
         run: |
           rustup show
           cargo build --locked --release --target wasm32v1-none --lib
@@ -84,7 +85,7 @@ jobs:
         working-directory: independent-rebuild-b/experiments/bls12-381
         env:
           CARGO_HOME: ${{ runner.temp }}/cargo-home-b
-          RUSTFLAGS: "--remap-path-prefix=${{ github.workspace }}/independent-rebuild-b=/zyronix-src --remap-path-prefix=${{ runner.temp }}=/zyronix-tmp"
+          RUSTFLAGS: "--remap-path-prefix=${{ github.workspace }}/independent-rebuild-b=/zyronix-src --remap-path-prefix=${{ runner.temp }}=/zyronix-tmp --remap-path-prefix=${{ runner.temp }}/cargo-home-b=/zyronix-cargo"
         run: |
           rustup show
           cargo build --locked --release --target wasm32v1-none --lib

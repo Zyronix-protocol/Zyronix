@@ -1,5 +1,19 @@
 # Zyronix roadmap
 
+December 28 deployment gate — The static Testnet workspace is publicly hosted;
+the Nexus application and SQLite indexer still require a persistent host,
+same-origin HTTPS routing, monitored backups and an external acceptance run.
+The [deployment plan](docs/deployment-testnet.md) and [narrow pilot](docs/pilot-testnet.md)
+define the supported scope. The release-provenance workflow is being corrected
+for absolute Cargo registry paths; identical independent artifact hashes and
+the signed CI result remain required before promoting a release. Add model,
+benchmark and evaluation records to the application only with tenant-scoped
+authorization and a reviewed migration. Complete issue #84 sign-in review and
+issue #87 Testnet restore evidence before claiming operational readiness.
+The [fresh synthetic Core V2 exercise](docs/deployments/v86-testnet.json)
+demonstrated proof-backed certification, pinned consumer acceptance and
+revocation on Testnet; it does not close the hosted application or review gates.
+
 December 27 — Product workspace transition: a distinct public homepage and task-oriented
 workspace with grouped integration and protocol tools. The next product slice is a
 guided, supported evaluation-to-certificate workflow with project context and explicit

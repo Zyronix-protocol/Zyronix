@@ -1,0 +1,14 @@
+{
+  "network": "testnet",
+  "operation": "restoreFootprint",
+  "scope": "archived gate WASM code only",
+  "code_sha256": "714bb030d5240fa4984c69ea7ce260ce11ed4f1e1e43feb0e9b6268d7d01dbb7",
+  "source": "GDFPIC7UEUNHRAGM77XTXTEPQCCREUTMARK2O4GKX4M4A5Y5XJKE3CV3",
+  "hash": "3bad5925049b2db8ff0f75bd66957484a7f8f86b95d3c4e9d3d7d62dcf3062ce",
+  "ledger": 6485579,
+  "fee_bid_stroops": "13749359",
+  "fee_charged_stroops": "11949313",
+  "before_expiry": 0,
+  "after_expiry": 6606538,
+  "completed": true
+}

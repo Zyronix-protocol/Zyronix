@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased — experimental Testnet release engineering
+
+- Recorded a fresh synthetic Atlas16 certification, pinned gate acceptance,
+  revocation and independent Testnet readback in the [V8.6 receipt](docs/deployments/v86-testnet.json).
+  An earlier interrupted run left a separate unrevoked synthetic certificate;
+  the runner now attempts and confirms cleanup while its disposable signer is
+  available. Restored one archived gate code footprint to enable the exercise.
+- Documented static site, persistent Nexus and indexer deployment topology,
+  operational recovery, environment separation and a bounded developer pilot.
+- Added validated Nexus launch settings for local, test, preview and public
+  Testnet stages with HTTPS and private persistent-path checks.
+- Corrected independent release builds to remap both isolated Cargo registry
+  homes to one deterministic source path. The CI reproducibility gate and
+  signed provenance remain mandatory; this entry does not claim a successful
+  post-change workflow run.
+
 ## Studio authoring and live passport handoff
 
 - Added on-device [model and benchmark authoring](docs/challenges-v2.md#author-a-model-and-benchmark)

@@ -15,6 +15,9 @@ A guide for model developers, protocol engineers, Stellar integrators, contribut
 | [Privacy and threat model](privacy.md) | Security and ML teams | Data exposure, assumptions, attacks and mitigations |
 | [Stellar integration](stellar.md) | Stellar developers | Host cryptography, cross-contract calls, ledger state and operations |
 | [Testnet deployment](testnet.md) | Operators | Reproduce demo, read certificate, SDKs |
+| [Experimental public deployment](deployment-testnet.md) | Operators | Static site, persistent Nexus/indexer, environment and recovery plan |
+| [External developer pilot](pilot-testnet.md) | AI application developers | Bounded use case, quickstart, privacy and feedback |
+| [V8.6 engineering report](release-v8.6-report.md) | Maintainers | Executed gates, screenshots, measured limits and release blockers |
 | [Storage maintenance](storage-maintenance.md) | Operators | TTL inspection and restoration planning |
 | [Core V2 integration](core-v2-integration.md) | Stellar and SDK integrators | BLS12-381 proofs, public inputs, historical Testnet certificate, pinned policy gate, evidence labels |
 | [Zyronix Connect](connect/README.md) | Application and AI agent developers | MCP server, starter, decisions, reference application and conformance |

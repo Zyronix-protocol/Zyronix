@@ -1,5 +1,21 @@
 # Mainnet readiness matrix
 
+December 28 deployment assessment: the public static Testnet workspace is
+available, while a persistent Nexus/indexer deployment and complete external
+acceptance run are not recorded. [Deployment](../deployment-testnet.md) and
+[pilot](../pilot-testnet.md) documents define the intended experimental scope.
+The last inspected release-provenance run failed because isolated Cargo homes
+embedded different absolute registry paths in three WASM binaries. The workflow
+now remaps those homes; two isolated local rebuilds matched all four SHA-256
+hashes. A passing protected-branch independent CI rebuild and signed run are
+still required before gate M changes status. Mainnet remains blocked.
+The [fresh synthetic Testnet exercise](../deployments/v86-testnet.json) confirms
+one certification, pinned gate use and revocation, while its development setup
+and distinct deployed WASM are not signed release or independent review
+evidence. The [interrupted run](../deployments/v86-interrupted-testnet.json)
+left an unrevoked synthetic certificate under a lost disposable administrator;
+it is excluded from trust anchors.
+
 Snapshot 2026-12-14. **Release decision: blocked.** No gate is completed merely by
 an agent review or passing automated tests. Owners are proposed accountable roles;
 maintainers must appoint independent reviewers and release approvers. Evidence is
@@ -38,7 +54,7 @@ historical Testnet receipts to current authorization or close issues with unmet 
 
 ### Authoritative release build and two-environment reproducibility
 
-Release WASM artifacts for `experiments/bls12-381` (`zyronix_bls_experiment.wasm`, `zyronix_capability_gate.wasm`, `zyronix_agent_passport.wasm`, and `zyronix_review_delegation.wasm`) are built with the pinned toolchain in `rust-toolchain.toml`, locked dependencies in `experiments/bls12-381/Cargo.lock`, and deterministic environment settings (`CARGO_INCREMENTAL=0`, `TZ=UTC`, `LC_ALL=C`, and `--remap-path-prefix` to strip workspace-specific paths).
+Release WASM artifacts for `experiments/bls12-381` (`zyronix_bls_experiment.wasm`, `zyronix_capability_gate.wasm`, `zyronix_agent_passport.wasm`, and `zyronix_review_delegation.wasm`) are built with the pinned toolchain in `rust-toolchain.toml`, locked dependencies in `experiments/bls12-381/Cargo.lock`, and deterministic environment settings (`CARGO_INCREMENTAL=0`, `TZ=UTC`, `LC_ALL=C`, and `--remap-path-prefix` for workspace, temporary and isolated Cargo registry paths).
 
 `.github/workflows/release-provenance.yml` enforces independent reproducibility before any provenance is signed:
 

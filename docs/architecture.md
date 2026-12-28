@@ -1,5 +1,31 @@
 # Architecture
 
+## Experimental application deployment boundary
+
+The [deployment runbook](deployment-testnet.md) covers the externally accessible
+Testnet architecture. Today the public Vercel deployment serves a static site,
+browser proof workspace and explorer. Nexus and the indexer retain their own
+SQLite databases and loopback listeners. A public Nexus pilot requires one
+durable host with an encrypted volume, same-origin HTTPS proxy, scheduled
+snapshots and operational probes. The browser or a pinned consumer queries
+Stellar Testnet RPC for current policy; the indexer is historical evidence.
+No serverless filesystem is an acceptable home for either SQLite database.
+
+```mermaid
+flowchart LR
+  U[Developer browser] --> W[Static website and workspace]
+  U --> A[Dedicated HTTPS application origin]
+  A --> N[Nexus loopback WSGI]
+  N --> D[(Persistent Nexus SQLite)]
+  A --> I[Read-only index API]
+  S[Indexer sync process] --> H[(Persistent event SQLite)]
+  H --> I
+  S --> R[Stellar Testnet RPC]
+  U --> R
+  B[Encrypted off-host backups] <-->|restore drill| D
+  B <-->|restore drill| H
+```
+
 The diagram and original contract description below concern the BN254 reference. [Core V2](core-v2-integration.md) uses the distinct experimental BLS12-381 relation and ABI; distinguish local verification, historical Testnet evidence, and live pinned authorization.
 
 For the separate experimental runtime-inference relation and local decision

@@ -1,4 +1,34 @@
-# Development status — December 27, 2026
+# Development status — December 28, 2026
+
+## December 28 — V8.6 Testnet release assessment
+
+The [engineering report](release-v8.6-report.md) records the public site
+deployment `dpl_C8EL44Bfbwk2MgcxAANdFdvjY34C` at source
+`ba79d0b83f363c4149ef21f14759b82cc3a34351`, actual Chromium screenshots,
+a fresh local browser proof, and a live Connect refusal at Testnet ledger
+6,485,416. The published BN254 sample verifier was archived or unavailable on
+the live read. A separate [fresh synthetic Core V2 exercise](deployments/v86-testnet.json)
+issued an Atlas16 certificate at ledger 6,485,591, accepted one pinned gate
+submission at 6,485,595 and revoked the certificate at 6,485,596. The
+[independent RPC observation](deployments/v86-observation.json) confirmed all
+nine transactions and post-revocation denials. An earlier
+[interrupted exercise](deployments/v86-interrupted-testnet.json) left a positive
+synthetic certificate whose disposable administrator key was lost; no
+revocation is claimed for it. No external developer acceptance occurred.
+
+The local checkout passed Rust workspace tests and release WASM build; Node
+SDK, Connect and browser suites; Nexus/indexer/Python SDK/ML/independent
+verifier/provenance suites; and the backup/restore drill. The first browser
+suite attempt lacked its required loopback static server; a rerun with the
+server passed. `npm audit --omit=dev` reported zero vulnerabilities. The
+independent release workflow had failed at the hash comparison on the prior
+main revision; embedded Cargo registry paths explain the differing bytes.
+Two isolated clean local rebuilds of all four WASMs produced matching hashes.
+The remap fix, [persistent service deployment plan](deployment-testnet.md),
+environment validator and [pilot guide](pilot-testnet.md) require committed
+CI validation. Nexus remains local, and a complete external application
+journey is blocked by missing hosted storage, model/evaluation resources and
+real wallet acceptance. Mainnet remains blocked.
 
 ## December 27 — Studio authoring and live passport handoff
 

@@ -1,0 +1,57 @@
+{
+  "network": "testnet",
+  "source_commit": "ba79d0b83f363c4149ef21f14759b82cc3a34351",
+  "contract": "CCVVTQIOKMBOTWPUSLOH44BSIHTUS6IQR7MIB436DDVIUKWCHUEHF2CA",
+  "gate": "CA53CFD7V5HC74ELC424DYJXEKM542SASS5VS2HR54YGIEWVRSERQZYR",
+  "certificate": "fbb8239bc1ed2f73447d49101f86cee44af7e6e3ff3b562276a82bf70966f1d0",
+  "transactions": {
+    "upload": {
+      "hash": "643bffee6c8c12d450b23e531071ff9768b0349117beb603ce7542b0494170e0",
+      "ledger": 6485584,
+      "status": "SUCCESS"
+    },
+    "deploy": {
+      "hash": "78bf18a0105fb7c4a2e7ee49a2d61473eefcc7c24dcab293f3adcc4856a46c74",
+      "ledger": 6485585,
+      "status": "SUCCESS"
+    },
+    "admit": {
+      "hash": "368f3f3deef2ace55dee71fbd8ae85fa8faa7d1cbc78eab168c3c9df7e09e1e3",
+      "ledger": 6485586,
+      "status": "SUCCESS"
+    },
+    "certify": {
+      "hash": "9c6a650a6f98f235f789dacec8c425d0e7933d26d4de916cc6e2f265db068fdf",
+      "ledger": 6485591,
+      "status": "SUCCESS"
+    },
+    "publish_policy": {
+      "hash": "55e7ee345308048d00272acf7ec9ca902d3af41e6b01afa8316a108aeae8e1ca",
+      "ledger": 6485592,
+      "status": "SUCCESS"
+    },
+    "gate_upload": {
+      "hash": "cbc6dcf0076389c19744c4a6db11e5b5d778fdf38514469b170e9e0074def993",
+      "ledger": 6485593,
+      "status": "SUCCESS"
+    },
+    "gate_deploy": {
+      "hash": "44df3c7d922d4eb893ab15ccdfa95d72690449a49ec4a2413f669d093a93b92e",
+      "ledger": 6485594,
+      "status": "SUCCESS"
+    },
+    "gate_submit": {
+      "hash": "4a54f81ce736080fc7b3f4008ad8b1db50e33e2203a3ffcca197920d19590ab6",
+      "ledger": 6485595,
+      "status": "SUCCESS"
+    },
+    "revoke": {
+      "hash": "6b60ebbf563885cb35c00cb208741e9afb18286499eb9c12b56289ff5e6991db",
+      "ledger": 6485596,
+      "status": "SUCCESS"
+    }
+  },
+  "policy_after_revoke": false,
+  "gate_after_revoke": false,
+  "observed_ledger": 6485603
+}

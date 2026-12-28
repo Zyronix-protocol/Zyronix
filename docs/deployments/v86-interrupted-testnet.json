@@ -1,0 +1,72 @@
+{
+  "scope": "synthetic_development_setup",
+  "network": "testnet",
+  "rpc": "https://soroban-testnet.stellar.org/",
+  "source": "GBPFDAPGLSEBMORTR73UBHLLSJQJFMB36GMRCEG52UKNRK4P5TS5IZV3",
+  "source_commit": "ba79d0b83f363c4149ef21f14759b82cc3a34351",
+  "relation": "atlas16-bls12-381-threshold-v1",
+  "transactions": {
+    "upload": {
+      "hash": "b4ed46084fe7b1ceb0f6c7b5f51e814077903af8bca3f0d173a5d843539158c3",
+      "ledger": 6485533,
+      "simulated_instructions": 45455826,
+      "max_fee_stroops": "140483",
+      "charged_fee_stroops": "125298"
+    },
+    "deploy": {
+      "hash": "3df6e01b62b8b66aef7d43a5a7a2ae9ba4679a023305c74dc86917991b6ff953",
+      "ledger": 6485534,
+      "simulated_instructions": 1190306,
+      "max_fee_stroops": "40469",
+      "charged_fee_stroops": "31533"
+    },
+    "admit": {
+      "hash": "19acc42aa8964830273866c62cf21e8f899519324c9d8855a3007cf828b5e6fa",
+      "ledger": 6485535,
+      "simulated_instructions": 10353817,
+      "max_fee_stroops": "376239",
+      "charged_fee_stroops": "325161"
+    },
+    "certify": {
+      "hash": "fbc0661b69d0dde1ae294ed35954276854ccd6ccb8770f86c2e55093784633cc",
+      "ledger": 6485539,
+      "simulated_instructions": 67979853,
+      "max_fee_stroops": "116170",
+      "charged_fee_stroops": "100317"
+    },
+    "publish_policy": {
+      "hash": "777151047c385ccdbfcd84a9aca0334ebacf7e81fc035a82f343fd0ed4c15dd8",
+      "ledger": 6485540,
+      "simulated_instructions": 1062365,
+      "max_fee_stroops": "52699",
+      "charged_fee_stroops": "42212"
+    }
+  },
+  "completed": false,
+  "wasm_sha256": "6dfd6997aa96913cab19718fec4c0c3a44df8b3290e9dc62811d06c0ae368650",
+  "wasm_bytes": 50615,
+  "circuit_digest": "ef1037a87a7d162aa138126c6991eca9aa2282321c92974010a2f7020ecd85eb",
+  "setup_digest": "592b9fcb6a0db0df5daa3842f82d821f4e472a7f3ce47332358dead282f17828",
+  "setup_digest_definition": "SHA-256 of public verification-key JSON, not a ceremony attestation",
+  "contract": "CA46LBXHUHM3ZAJB3HBWEFWDQDOVYHQL2A7IFXKAGCMCDVWCBYKTUSGI",
+  "profile": "700a88e3b4df0d202f4241fbefc00ce1d7dc47bc67da81773b18038bc6d7588e",
+  "nonce": "565ef1b7d8fd318b1b5fd599b4f305032136b16e39e279b037737a1b8bd01ab7",
+  "altered_metric_rejected": true,
+  "certificate": "f2cad969e2cbc5c2b4e15408ec1f4c1237077f0d9f978e0c9b281f6ae90bad09",
+  "replay_rejected": true,
+  "policy": "82cf56a38aa0beff44b080af6b908190bab15eaa2ee6df1d091d59bba6659891",
+  "stored": {
+    "profile": "700a88e3b4df0d202f4241fbefc00ce1d7dc47bc67da81773b18038bc6d7588e",
+    "subject": "GBPFDAPGLSEBMORTR73UBHLLSJQJFMB36GMRCEG52UKNRK4P5TS5IZV3",
+    "relation": [
+      "AtlasThreshold"
+    ],
+    "metric": 12,
+    "evidence": "32a775391e4fe972db6178aa90c75167c72ac38af56c70e49dc8e4cc6eb14095",
+    "nonce": "565ef1b7d8fd318b1b5fd599b4f305032136b16e39e279b037737a1b8bd01ab7",
+    "issued_at": 6485539,
+    "revoked": false
+  },
+  "satisfied_before_revocation": true,
+  "wrong_subject_rejected": true
+}

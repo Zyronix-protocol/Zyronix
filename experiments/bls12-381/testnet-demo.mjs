@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
+import { revokeInterruptedCertificate } from "./interrupt-cleanup.mjs";
 
 const [wasmPath,prover,workPath,sourceCommit,mode,...extra] = process.argv.slice(2);
 if (!wasmPath||!prover||!workPath||!/^[0-9a-f]{40}$/.test(sourceCommit??"")||
@@ -166,7 +167,17 @@ if (challenge) {
         receipt.recovery = await exerciseRecovery({ server, source, signer, receipt, simulate, sendMulti, roles });
     }
 } else {
-    await exerciseGate();
+    try {
+        await exerciseGate();
+    } catch (error) {
+        // A later gate failure must not intentionally strand a positive
+        // synthetic certificate while this disposable administrator is alive.
+        // Keep the original failure and record whether cleanup was confirmed.
+        await revokeInterruptedCertificate({receipt, save,
+            revoke: () => send("emergency_revoke", c.call("revoke", bytes(receipt.certificate, 32))),
+            inspect: () => read(c, "certificate", bytes(receipt.certificate, 32))});
+        throw error;
+    }
 }
 receipt.completed=true;save();
 console.log(JSON.stringify(receipt,null,2));

@@ -38,6 +38,16 @@ Issues carry one `difficulty:` label and at least one `area:` label where they a
 
 ## Required tests
 
+For deployment or release changes, start with the
+[experimental deployment runbook](docs/deployment-testnet.md) and
+[V8.6 evidence report](docs/release-v8.6-report.md). Exercise all four
+environment stages and the restore drill. A release-WASM change must pass
+the two independent CI builds, hash comparison, provenance negative tests
+and protected-branch signing gate. Report a mismatched hash with the affected
+artifact, byte difference and build paths; do not normalize a binary after
+building to make it match. Do not put a SQLite database on an ephemeral
+serverless filesystem or silently substitute a new database engine.
+
 Use the complete test matrix in [README](README.md). For ML changes run the Python ML suite and the fresh Rust proof smoke script. For Groth16 changes run the Rust workspace tests, independent verifier suite and fresh proof pipeline. For manifest changes run the provenance suite and the smoke script. For storage operations run receipt-derived XDR and TTL tests. For explorer changes run TypeScript and verdict tests and build the combined site.
 
 Test the exact network/protocol context for contract changes. A local host test is not evidence of live Testnet deployment. A changed public score or nonce must never pass just because the proof deserializes.
