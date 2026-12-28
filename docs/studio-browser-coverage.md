@@ -46,12 +46,14 @@ to another host.
 | same, network | Wallet on another network at connect and between simulation and signing; RPC reporting another network at certification |
 | same, RPC failure | Abort, HTTP 500 and JSON-RPC error for Verify, Registry and Dashboard reads; failed certification simulation, submission and polling; Studio import, Core V2, delegation and passport outages |
 | same, privacy clearing | Selected files, proof, unsigned certification, delegation and passport reviews, account, artifact and Core V2 summaries; late wallet answer; refusal while busy |
-| `studio-challenges-smoke.mjs` | Preparation of create, commit, reveal, submit, finish and cancel; local seal; opening absent from requests and storage before reveal; wrong network, WASM pin, phase, deadline, curator and proof context; altered simulation responses; rejected, altered and forged signatures; privacy clearing. Round state and `verify_atlas` answers are synthetic |
+| `studio-challenges-smoke.mjs`, authoring | Commitments from the example model and benchmark, private file round trip, handoff to create and commit, invalid values and files, salts and benchmark commitment absent from requests, storage and page text, clearing on leave |
+| same, rounds | Preparation of create, commit, reveal, submit, finish and cancel; local seal; opening absent from requests and storage before reveal; wrong network, WASM pin, phase, deadline, curator and proof context; altered simulation responses; rejected, altered and forged signatures; privacy clearing. Round state and `verify_atlas` answers are synthetic |
 | `connect-smoke.mjs` | Eight recorded fixture decisions, live-mode outage, wrong network and malformed input, evidence digest checks, privacy clearing, axe and overflow. RPC answers are mocked |
-| `studio-accessibility-smoke.mjs` | Tab and Enter through workspace routes and the sample proof round trip, visible focus outline, focus after busy actions, control labels, axe WCAG A/AA including contrast, overflow at 320, 390, 768 and 1280 px in empty, proof, review and error states |
+| `studio-accessibility-smoke.mjs` | Tab and Enter through workspace routes and the sample proof round trip, visible focus outline, focus after busy actions, control labels, axe WCAG A/AA including contrast, overflow at 320, 390, 768 and 1280 px in empty, proof, review and error states, challenge review and authoring by keyboard |
 | `browser-smoke.mjs`, `delegation-smoke.mjs` | Public pages with and without JavaScript, skip link, challenge timeline, reduced motion, delegation preparation, three-role passport handoff |
 | `browser-proof-smoke.mjs` | Sample proof, export, re-import, dedicated workers, no external requests |
 | `passport-handoff.test.mjs` | Handoff signing, rejection and stale responses without a browser |
+| `atlas16.test.mjs` | Authoring hash against published, Testnet, Python and Rust values; input, salt and private file checks |
 
 ## Not covered
 
@@ -59,8 +61,10 @@ to another host.
   account switching, Soroban authorization signing and any version difference in
   its page messages. This needs a manual Testnet walkthrough, such as the one in
   [passport handoff](passport-handoff.md).
-- Live Stellar RPC, submission, ledger confirmation and readback. The successful
-  certification and confirmation screens are not asserted.
+- Live Stellar RPC, submission, ledger confirmation and readback in CI. The opt-in
+  [passport exercise](passport-handoff.md#automated-testnet-exercise) covers them
+  for issuance and revocation only. The successful certification screen is not
+  asserted.
 - Challenge transitions against the deployed contract: its phase rules,
   authorization, archived entries and a confirmed submission.
 - Firefox, WebKit, real mobile devices and touch use of wallet flows.

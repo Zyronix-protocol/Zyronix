@@ -15,7 +15,7 @@ import { keyValue } from '../../dist/sdk/typescript/src/index.js';
 export const origin = process.env.ZYRONIX_REVIEW_URL ?? 'http://127.0.0.1:3014';
 assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(new URL(origin).hostname), 'Browser tests require a loopback server');
 export const RPC = 'https://soroban-testnet.stellar.org/';
-export const receipt = JSON.parse(await readFile('docs/deployments/testnet.json', 'utf8'));
+export const receipt = JSON.parse(await readFile(new URL('../../docs/deployments/testnet.json', import.meta.url), 'utf8'));
 export const hex32 = n => Buffer.alloc(32, n).toString('hex');
 
 export const launch = () => chromium.launch({
@@ -78,6 +78,8 @@ export async function syntheticWallet(context, key = Keypair.random()) {
         return { signedTransaction: transaction.toXDR(), signerAddress: wallet.address };
       }
       case 'SUBMIT_AUTH_ENTRY':
+        // Only the opt-in Testnet exercise sets signEntry, once per reviewed request.
+        if (wallet.signEntry) return wallet.signEntry(message);
         if (wallet.sign === 'reject') return rejected;
         assert.fail('No test approves a synthetic authorization entry');
         break;

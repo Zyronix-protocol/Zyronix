@@ -1,5 +1,14 @@
 # Development status — December 27, 2026
 
+## December 27 — Studio authoring and live passport handoff
+
+Studio can [create Atlas16 commitments](challenges-v2.md#author-a-model-and-benchmark)
+from a model and benchmark on the user's device and pass them to the challenge
+forms. The three-party [passport handoff](passport-handoff.md#recorded-testnet-exercise)
+completed on Testnet through the built site, with a separate browser context and
+disposable key for each signer. A stand-in answered the wallet messages, so real
+Freighter consent is still unverified.
+
 ## December 27 — Product workspace transition
 
 The public home now presents evaluation, certificate verification, agent identity

@@ -9,6 +9,7 @@ import {
   hex32, isolatedContext, jsonFile, launch, origin, otherContract as issuer, receipt, says,
   syntheticRegistry, syntheticRound, syntheticWallet,
 } from './synthetic-testnet.mjs';
+import { benchmarkCommitment, modelCommitment, readPrivateFile } from './atlas16.js';
 
 const proof = JSON.parse(await readFile('tools/verify/fixtures/bls-atlas16/vector.json', 'utf8'));
 const browser = await launch();
@@ -317,7 +318,128 @@ async function signing() {
   await s.finish();
   console.log('PASS signing: second confirmation, stale round, rejected, altered and forged signatures, unconfirmed send.');
 }
+
+/** Model and benchmark authoring. The commitments and files are real; only later simulation is synthetic. */
+async function authoring() {
+  const s = await session();
+  const { page, rpc } = s;
+  const csv = await readFile('examples/ml/atlas16.csv', 'utf8');
+  const model = await readFile('examples/ml/model.json', 'utf8');
+  const input = name => page.locator(`#author-form [name="${name}"]`);
+  const button = name => page.locator('#author-form-' + name);
+  const load = (name, value) => input('file').setInputFiles(jsonFile(name, value));
+  const create = async (message, tone = 'good') => {
+    await page.getByRole('button', { name: 'Create commitments', exact: true }).click();
+    await says(page, 'author-form-status', message, tone);
+    assert.equal(await button('result').isHidden(), tone === 'bad');
+  };
+  const download = async () => {
+    const downloading = page.waitForEvent('download');
+    await button('download').click();
+    const file = await downloading;
+    return { name: file.suggestedFilename(), text: await readFile(await file.path(), 'utf8') };
+  };
+
+  await create(/Enter a model, a benchmark or both/, 'bad');
+  await input('w0').fill('2');
+  await create(/Weight 2: enter a whole number from 0 to 255/, 'bad');
+  await input('w0').fill('');
+  await input('rows').fill(csv.replace('1,2,1', '1,2,7'));
+  await create(/Row 6: the label must be 0 or 1/, 'bad');
+  for (const [name, value, message] of [['m.json', '{', /not valid JSON/], ['m.json', proof, /unknown fields/],
+    ['b.csv', 'a,b,c', /first benchmark line/], ['b.csv', ' '.repeat(16 * 1024 + 1), /under 16 KiB/]]) {
+    await load(name, value);
+    await says(page, 'author-form-status', message, 'bad');
+    assert.equal(await input('file').inputValue(), '');
+  }
+
+  await load('model.json', model);
+  await says(page, 'author-form-status', /Loaded model/);
+  await load('atlas16.csv', csv);
+  await says(page, 'author-form-status', /Loaded benchmark/);
+  assert.equal(await input('threshold').inputValue(), '10');
+  await create(/new random salts/);
+  const facts = page.locator('#author-form-facts');
+  assert.match(await facts.innerText(), /not a proof\)\s*13 of 16 correct/i);
+  for (const name of ['use-model', 'use-benchmark']) assert.equal(await button(name).isDisabled(), true, name);
+  await create(/new random salts/);
+  assert.equal(await button('use-model').isDisabled(), true, 'recreating is not saving');
+  const saved = await download();
+  assert.equal(saved.name, 'zyronix-atlas16-private-witness.json');
+  const parts = readPrivateFile(saved.text);
+  assert.notEqual(parts.model.salt, parts.benchmark.salt);
+  const commitments = { model: modelCommitment(parts.model.value, parts.model.salt),
+    benchmark: benchmarkCommitment(parts.benchmark.value, parts.benchmark.salt) };
+  assert.ok((await facts.innerText()).includes(commitments.model));
+
+  // The commitments reach the forms that need them, and nothing private leaves the page.
+  await button('use-benchmark').click();
+  assert.equal(await s.field('task').inputValue(), 'create');
+  assert.equal(await s.field('benchmark').inputValue(), commitments.benchmark);
+  assert.equal(await s.field('benchmark').getAttribute('type'), 'password');
+  assert.deepEqual(rpc.calls, [], 'authoring makes no request');
+  await s.fill({ commit_end: 200, reveal_end: 300, submit_end: 400 });
+  await page.locator('#challenge-form-generate').click();
+  await s.field('saved').check();
+  await prepared(s, 'challenge_create');
+  const visible = await page.evaluate(async () => JSON.stringify([{ ...localStorage }, { ...sessionStorage },
+    location.href, document.cookie, await indexedDB.databases(), document.body.innerText]));
+  for (const value of [parts.model.salt, parts.benchmark.salt, commitments.benchmark]) {
+    assert.equal(transmitted(rpc, value), false);
+    assert.ok(!visible.includes(value) && !s.logs.join('\n').includes(value));
+  }
+  rpc.challenge = s.round.state();
+  await button('use-model').click();
+  assert.equal(await s.field('model').inputValue(), commitments.model);
+  await s.task('commit');
+  await prepared(s, 'challenge_commit');
+  assert.ok(transmitted(rpc, commitments.model), 'control: the model commitment is meant to be published');
+  assert.equal(transmitted(rpc, parts.model.salt), false);
+
+  // Editing one part replaces only its salt and closes the old result.
+  await input('bias').fill('2');
+  assert.equal(await button('result').isHidden(), true);
+  await create(/new random salts/);
+  assert.equal(await button('use-model').isDisabled(), true);
+  assert.equal(await button('use-benchmark').isDisabled(), false);
+  const edited = readPrivateFile((await download()).text);
+  assert.notEqual(edited.model.salt, parts.model.salt);
+  assert.equal(edited.benchmark.salt, parts.benchmark.salt);
+
+  // Leaving, the panel button and the privacy control all clear it; a saved file restores it.
+  const empty = async () => {
+    for (const name of ['w0', 'w1', 'bias', 'threshold', 'rows']) assert.equal(await input(name).inputValue(), '', name);
+    assert.equal(await button('result').isHidden(), true);
+    assert.equal(await facts.innerText(), '');
+  };
+  for (const leave of [() => { location.hash = '#overview'; }, () => document.getElementById('author-form-clear').click(),
+    () => document.getElementById('privacy-clear').click()]) {
+    await page.evaluate(leave);
+    await page.evaluate(() => { location.hash = '#challenges'; });
+    await empty();
+    await load('witness.json', saved.text);
+    await says(page, 'author-form-status', /Loaded model and benchmark/);
+    await create(/recreated from your private file/);
+    assert.ok((await facts.innerText()).includes(commitments.model));
+    assert.equal(await button('use-benchmark').isDisabled(), false);
+  }
+
+  // A curator needs only the benchmark.
+  await button('clear').click();
+  await load('atlas16.csv', csv);
+  await says(page, 'author-form-status', /Loaded benchmark/);
+  await create(/new random salts/);
+  const partial = await download();
+  assert.equal(partial.name, 'zyronix-atlas16-private-benchmark.json');
+  assert.deepEqual(Object.keys(readPrivateFile(partial.text)), ['benchmark']);
+  assert.equal(await button('use-model').isDisabled(), true);
+  await s.finish();
+  console.log('PASS authoring: local commitments, private file round trip, handoff to create and commit, secrets ' +
+    'absent from requests, storage and page text, invalid input refused, cleared on leave.');
+}
+
 try {
+  await authoring();
   await createRound();
   await lifecycle();
   await refusals();

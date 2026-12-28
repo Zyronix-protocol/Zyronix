@@ -1,0 +1,228 @@
+{
+  "exercise": "passport_studio_handoff_v1",
+  "scope": "synthetic_development_setup",
+  "network": "testnet",
+  "rpc": "https://soroban-testnet.stellar.org/",
+  "protocol": 30,
+  "source_commit": "6b9ed9ca462bdd6e1ee5943fe94f221af9302afa",
+  "wallet": {
+    "extension_consent": "not_exercised",
+    "signer": "disposable-key stand-in for the Freighter page messages, one per browser context"
+  },
+  "site_js_sha256": "488d8d2269a24aff06ea9050328ec8ef8eb6486c55d90018ee3a491017087d54",
+  "roles": {
+    "payer": "GARYZBIWM342NLZ2LYG3NPLHYC32MLOU6V4YCPOUSVHIXDFZUHYQNREY",
+    "benchmark_owner": "GCEAAJEEYXUTM3TVQY35TJLKCMI4CVPUPAOULASRDY72NM3K2HYDDMYJ",
+    "subject": "GA3Q4UM4VUW5OAXKCE4MUSJ6BW62TRVMDZBSEINYAU5ET7H5NBMK5LII",
+    "controller": "GC7DXMU7U3PFY767S4UR343NMWNA3GAXH5626HKEAWSBCW44SMUHUJPO",
+    "modelOwner": "GDT7NPYVSLVPHLQOUOFHADLNAQFJ3C4EK7OCDQIKC6MIMYQEKDVQJ55V"
+  },
+  "transactions": {
+    "issuer_upload": {
+      "hash": "07c011d9a260c0d634cd1025b2c4585b0cb8fcde073dcbbd71f8140c36eb902d",
+      "ledger": 6468697,
+      "max_fee_stroops": "140463",
+      "charged_fee_stroops": "125278"
+    },
+    "issuer_deploy": {
+      "hash": "66bca66bfeef719df2bf6aadca9f6cff45adce365af5e843cf842418b75aadfd",
+      "ledger": 6468698,
+      "max_fee_stroops": "30487",
+      "charged_fee_stroops": "22853"
+    },
+    "admit": {
+      "hash": "659747ce642e56b7e12692d6e1b07176276e665f9edcffbf3973bbb81cc2c982",
+      "ledger": 6468699,
+      "authorizers": [
+        "GARYZBIWM342NLZ2LYG3NPLHYC32MLOU6V4YCPOUSVHIXDFZUHYQNREY",
+        "GDT7NPYVSLVPHLQOUOFHADLNAQFJ3C4EK7OCDQIKC6MIMYQEKDVQJ55V",
+        "GCEAAJEEYXUTM3TVQY35TJLKCMI4CVPUPAOULASRDY72NM3K2HYDDMYJ"
+      ],
+      "simulated_instructions": 12413789,
+      "max_fee_stroops": "271352",
+      "charged_fee_stroops": "234645"
+    },
+    "publish_policy": {
+      "hash": "c174493f268f2aff93deb87ef59c07da4cf166bdfb01be9efc80135fa9e6eda0",
+      "ledger": 6468700,
+      "authorizers": [
+        "GARYZBIWM342NLZ2LYG3NPLHYC32MLOU6V4YCPOUSVHIXDFZUHYQNREY"
+      ],
+      "simulated_instructions": 1066266,
+      "max_fee_stroops": "38947",
+      "charged_fee_stroops": "30254"
+    },
+    "registry_upload": {
+      "hash": "6d29f1227b12ad9b97be1f76be3ff33a6bc64844eb111c1e269a5fe8dc913f2b",
+      "ledger": 6468701,
+      "max_fee_stroops": "57061",
+      "charged_fee_stroops": "48710"
+    },
+    "registry_deploy": {
+      "hash": "afe42e19570c6c0092ce10c7cd156d9df9edd2a050b1495562b606ff6746693a",
+      "ledger": 6468702,
+      "max_fee_stroops": "39298",
+      "charged_fee_stroops": "30497"
+    },
+    "certify_payer": {
+      "hash": "d05a25aa89416b1b386b0a4be30f5c5c7c9ca7be86939479f5ac51d97f7c4b54",
+      "ledger": 6468704,
+      "authorizers": [
+        "GA3Q4UM4VUW5OAXKCE4MUSJ6BW62TRVMDZBSEINYAU5ET7H5NBMK5LII"
+      ],
+      "simulated_instructions": 68896448,
+      "max_fee_stroops": "93458",
+      "charged_fee_stroops": "80970"
+    },
+    "certify_subject": {
+      "hash": "891af17d6fa16e349d364b08360cfdafeaa8695cac0a33f63cae48942d136b73",
+      "ledger": 6468714,
+      "authorizers": [
+        "GA3Q4UM4VUW5OAXKCE4MUSJ6BW62TRVMDZBSEINYAU5ET7H5NBMK5LII"
+      ],
+      "simulated_instructions": 68896448,
+      "max_fee_stroops": "93458",
+      "charged_fee_stroops": "80970"
+    },
+    "disable_profile": {
+      "hash": "b98eb484448a3562f20bdd12900644ac41c4c1af8319902b645537b3881497a9",
+      "ledger": 6468721,
+      "authorizers": [
+        "GARYZBIWM342NLZ2LYG3NPLHYC32MLOU6V4YCPOUSVHIXDFZUHYQNREY"
+      ],
+      "simulated_instructions": 1042686,
+      "max_fee_stroops": "9621",
+      "charged_fee_stroops": "4769"
+    }
+  },
+  "handoffs": {
+    "payer": {
+      "nonce": "11e5f77ba81558c1a0491ee3e74cbc3afbe37780b39148b976c4095b4dea3727",
+      "source_role": "payer",
+      "source": "GARYZBIWM342NLZ2LYG3NPLHYC32MLOU6V4YCPOUSVHIXDFZUHYQNREY",
+      "passport": "b567ce2e20c94c62361630fa0597c5ba90a6fec8a4a76a9287448ab8a4c22aac",
+      "certificate": "13fe27c71c5bd29749bc071ab6008cd35fb7bf10b29d08a00defabb0c65003ec",
+      "request_id": "b7a6424caa6708bfe9f0e0d3eab3f5ef8f26f80fec560281daad9f7fb0a1f771",
+      "deadline": 6468804,
+      "authorization_entries": [
+        {
+          "role": "subject",
+          "address": "GA3Q4UM4VUW5OAXKCE4MUSJ6BW62TRVMDZBSEINYAU5ET7H5NBMK5LII",
+          "type": "sorobanCredentialsAddressV2"
+        },
+        {
+          "role": "controller",
+          "address": "GC7DXMU7U3PFY767S4UR343NMWNA3GAXH5626HKEAWSBCW44SMUHUJPO",
+          "type": "sorobanCredentialsAddressV2"
+        },
+        {
+          "role": "modelOwner",
+          "address": "GDT7NPYVSLVPHLQOUOFHADLNAQFJ3C4EK7OCDQIKC6MIMYQEKDVQJ55V",
+          "type": "sorobanCredentialsAddressV2"
+        }
+      ],
+      "browser_contexts": 7,
+      "refused": [
+        "assembly_without_approvals",
+        "altered_request",
+        "declined_role_approval",
+        "signature_of_another_role",
+        "response_for_another_request",
+        "duplicate_response",
+        "declined_source_envelope"
+      ],
+      "issue": {
+        "hash": "be4c38858badedb3ffb1365c9af49dffb4b1f8473ae653a069c78863d4cf9af2",
+        "ledger": 6468709,
+        "max_fee_stroops": "91465",
+        "charged_fee_stroops": "77541"
+      },
+      "revoke": {
+        "hash": "f2f6af689dbf8e62764c8f75ad6311fdd343b701b2853b1694202bfdd8394bf7",
+        "ledger": 6468711,
+        "max_fee_stroops": "9200",
+        "charged_fee_stroops": "4332"
+      },
+      "record": {
+        "subject": "GA3Q4UM4VUW5OAXKCE4MUSJ6BW62TRVMDZBSEINYAU5ET7H5NBMK5LII",
+        "controller": "GC7DXMU7U3PFY767S4UR343NMWNA3GAXH5626HKEAWSBCW44SMUHUJPO",
+        "certificate": "13fe27c71c5bd29749bc071ab6008cd35fb7bf10b29d08a00defabb0c65003ec",
+        "profile": "2c0f9efd0e5952bc6b02d52ff67774b1df558b24551945b7bf483c95cdc0622c",
+        "model": "2e5a310a2d6d3ca1bb56367f278dc30d320063da36dabc9c19eccbffe261e006",
+        "benchmark": "00e20869e6c3872fe1abc76f5561ab139d23e23784f5147d21054ac98df3222b",
+        "issued_at": 6468709,
+        "expires_at": 6469704,
+        "revoked": false
+      },
+      "authorized_before_revocation": true,
+      "authorized_after_revocation": false
+    },
+    "subject": {
+      "nonce": "159be8494a2743d73a22dea6bf0dfe44cf2a83097912b5b242e62217152bb042",
+      "source_role": "subject",
+      "source": "GA3Q4UM4VUW5OAXKCE4MUSJ6BW62TRVMDZBSEINYAU5ET7H5NBMK5LII",
+      "passport": "cff66f2da1840e4658f400cb1d8982d84b1b274a885d32411ee2ff2cf4659b73",
+      "certificate": "59f34bf1873029c3b6425919b0c43367b041e535faedd11085730fd252c2a06b",
+      "request_id": "c11f8f2dd0255c51aeda64dfac8cba6015c96c1e1f3ef919cc8a01306473b9e7",
+      "deadline": 6468814,
+      "authorization_entries": [
+        {
+          "role": "controller",
+          "address": "GC7DXMU7U3PFY767S4UR343NMWNA3GAXH5626HKEAWSBCW44SMUHUJPO",
+          "type": "sorobanCredentialsAddressV2"
+        },
+        {
+          "role": "modelOwner",
+          "address": "GDT7NPYVSLVPHLQOUOFHADLNAQFJ3C4EK7OCDQIKC6MIMYQEKDVQJ55V",
+          "type": "sorobanCredentialsAddressV2"
+        }
+      ],
+      "browser_contexts": 6,
+      "refused": [
+        "assembly_without_approvals",
+        "altered_request",
+        "declined_role_approval",
+        "signature_of_another_role",
+        "response_for_another_request",
+        "duplicate_response",
+        "declined_source_envelope"
+      ],
+      "issue": {
+        "hash": "86cbc09fcf984456e38baa35a25e3395ed9b0d1ca8071cd7b38f1a8472bb55f5",
+        "ledger": 6468718,
+        "max_fee_stroops": "86904",
+        "charged_fee_stroops": "73173"
+      },
+      "revoke": {
+        "hash": "329317a9a83d4e59426b8d601cc5bd03b186175ba65339426757d134f98fc225",
+        "ledger": 6468720,
+        "max_fee_stroops": "9200",
+        "charged_fee_stroops": "4332"
+      },
+      "record": {
+        "subject": "GA3Q4UM4VUW5OAXKCE4MUSJ6BW62TRVMDZBSEINYAU5ET7H5NBMK5LII",
+        "controller": "GC7DXMU7U3PFY767S4UR343NMWNA3GAXH5626HKEAWSBCW44SMUHUJPO",
+        "certificate": "59f34bf1873029c3b6425919b0c43367b041e535faedd11085730fd252c2a06b",
+        "profile": "2c0f9efd0e5952bc6b02d52ff67774b1df558b24551945b7bf483c95cdc0622c",
+        "model": "2e5a310a2d6d3ca1bb56367f278dc30d320063da36dabc9c19eccbffe261e006",
+        "benchmark": "00e20869e6c3872fe1abc76f5561ab139d23e23784f5147d21054ac98df3222b",
+        "issued_at": 6468718,
+        "expires_at": 6469714,
+        "revoked": false
+      },
+      "authorized_before_revocation": true,
+      "authorized_after_revocation": false
+    }
+  },
+  "completed": true,
+  "browser": "Chromium 149.0.7827.55",
+  "issuer": "CCSFO6XN7P77PEVH6KZ3EQQBGEI7UIUOTH7C3ZN3SRIYRTMK4JOFPBK4",
+  "issuer_wasm_sha256": "79a8bb0c04e9f0cf63c3ec91cfc75bc87bc2d5e3dab227383fe08dacb80fcb1b",
+  "profile": "2c0f9efd0e5952bc6b02d52ff67774b1df558b24551945b7bf483c95cdc0622c",
+  "policy": "71b704ec271252e9cc3003c2edf56630f41007e66acb33f9aefec76e770267e5",
+  "registry": "CARDPHTKJ5VXW6PGXY5YVZ3XETR2S2GLYPTNW2QSVHXUQ6IJ5TOX3RFB",
+  "registry_wasm_sha256": "982b42967c4382f49aa22b3370f4cdcd566facb64ca899d1574ca7739b3b18c5",
+  "model": "2e5a310a2d6d3ca1bb56367f278dc30d320063da36dabc9c19eccbffe261e006",
+  "benchmark": "00e20869e6c3872fe1abc76f5561ab139d23e23784f5147d21054ac98df3222b",
+  "rpc_busy_retries": 0
+}

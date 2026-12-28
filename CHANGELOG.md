@@ -1,5 +1,16 @@
 # Changelog
 
+## Studio authoring and live passport handoff
+
+- Added on-device [model and benchmark authoring](docs/challenges-v2.md#author-a-model-and-benchmark)
+  to the challenges view. It creates Atlas16-BLS12-381 commitments with random
+  salts, saves a private witness file and fills the round forms. It makes no
+  network request. No contract, circuit or wire format changed.
+- Added an opt-in [Testnet exercise](docs/passport-handoff.md#automated-testnet-exercise)
+  of the three-party passport handoff through the built site, with a separate
+  browser context for each signer, and its [receipt](docs/deployments/passport-handoff-testnet.json).
+  Real Freighter consent remains unverified.
+
 ## Product navigation and workspace transition
 
 - Reorganized the public homepage around supported user journeys and historical

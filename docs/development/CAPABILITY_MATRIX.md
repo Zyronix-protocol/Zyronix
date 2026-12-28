@@ -9,7 +9,7 @@ Historical receipts do not establish current live authorization.
 | BN254 four-row reference | Yes | Recorded | Recorded | Python and external vectors | Historical receipt | None | None; synthetic demonstrations only |
 | Core V2 / Atlas16 | Yes | Recorded | Recorded | Python supplied-key verifier | Historical receipt | None | None |
 | Core V2 challenges | Yes | Recorded | Recorded | Python supplied-key verifier | Historical receipt | None | None |
-| [Studio issuance](../passport-handoff.md) | Testnet single-key roles | Signed SDK responses, simulated RPC and browser review | Not applicable | Extension consent pending | None | None |
+| [Studio issuance](../passport-handoff.md) | Testnet single-key roles | Signed SDK responses, simulated RPC and browser review | Not applicable | [Live handoff](../passport-handoff.md#recorded-testnet-exercise) with a wallet stand-in; extension consent pending | None | None |
 | [Review trace](../review-history.md) | Read-only timeline | Signed capture and synthetic joins | Not applicable | No proof verification | Separate historical delegation and inference | None | None |
 | Passport V1 | Yes | Recorded | Recorded | Upstream certificate proofs only | Five-account historical receipt; three issuance authorizers | None | None |
 | Review delegation V1 | Yes | Recorded | Recorded; 21,048 bytes on Testnet | Three Atlas16 proofs | [Signed lifecycle](../deployments/delegation-testnet.json) | None | None |

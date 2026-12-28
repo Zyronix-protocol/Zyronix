@@ -58,4 +58,17 @@ The `/#challenges` view runs these transitions on Stellar Testnet. It is experim
 
 A simulation authorizes and submits nothing. The view shows the unsigned envelope, and signing with Freighter is a separate confirmation that rechecks the pin and the round first.
 
-Limits: the source account must be the curator or subject that authorizes the call. Contract addresses and separately signed Soroban authorization entries are not supported. Archived entries are reported and not restored. A submission needs an admitted profile; Studio does not admit profiles.
+### Author a model and benchmark
+
+**Create commitments on this device**, at the bottom of the view, turns private inputs into the commitments that the round forms need. It makes no network request.
+
+1. Type the two weights, bias and decision threshold, paste the benchmark, or load a file. Every value is a whole number from 0 to 255. The benchmark is the header `x0,x1,label` and exactly 16 ordered rows with label 0 or 1. The panel reads the same `model.json` and CSV as [tools/ml](../tools/ml/README.md); try [model.json](../examples/ml/model.json) and [atlas16.csv](../examples/ml/atlas16.csv). A curator can enter only the benchmark and a participant only the model.
+2. **Create commitments** draws an independent random salt for each part and computes the [Core V2](core-v2-integration.md) Atlas16 commitments. With both parts it also shows the local score, which is not a proof.
+3. **Download private file** saves the inputs and salts. Studio offers the commitments to the round forms only after this, because a lost salt cannot be recovered. With both parts, the file is the witness that `zyronix-bls-prover` accepts. Load it again to recreate the same commitments. Editing a part discards that part's salt.
+4. **Use the benchmark in a new round** or **Use the model in a commit** fills the matching form. Simulation, review and signing stay separate steps.
+
+The benchmark commitment stays hidden in the panel because the round publishes it only at the reveal. Leaving the view, **Clear this panel** and the privacy page remove the inputs, salts and commitments from the page. They cannot erase browser memory or a downloaded file, which is not encrypted. The JavaScript arithmetic is not constant time. Its hash is checked against the Poseidon authors' vector, recorded Testnet evidence and values from the [Python reference](../experiments/bls12-381/poseidon.py) and Rust prover. A commitment does not show that a benchmark is fair or that a model is any good. Studio does not generate Atlas16 proofs or admit profiles: use the prover and [issue #73](https://github.com/Zyronix-protocol/Zyronix/issues/73) for those.
+
+### Limits
+
+The source account must be the curator or subject that authorizes the call. Contract addresses and separately signed Soroban authorization entries are not supported. Archived entries are reported and not restored. A submission needs an admitted profile; Studio does not admit profiles.

@@ -1,6 +1,7 @@
 import { mountDelegation } from "./delegation.js";
 import { mountPassports } from "./passports.js";
 import { mountChallenges } from "./challenges.js";
+import { mountAuthoring } from "./authoring.js";
 import { mountConnect } from "./connect.js";
 import { getNetworkDetails, isConnected, requestAccess, signTransaction } from "@stellar/freighter-api";
 import { Networks, rpc } from "@stellar/stellar-sdk";
@@ -734,5 +735,6 @@ readPublic("./bls-challenge-testnet.json").then(raw => {
 
 mountDelegation({ wallet, renderFacts, clearFacts, status, transactionURL });
 mountPassports({ wallet, renderFacts, clearFacts, status, transactionURL });
-mountChallenges({ wallet, renderFacts, clearFacts, status, transactionURL });
+const { useCommitment } = mountChallenges({ wallet, renderFacts, clearFacts, status, transactionURL });
+mountAuthoring({ renderFacts, clearFacts, status, useCommitment });
 mountConnect({ renderFacts, clearFacts, status, release });

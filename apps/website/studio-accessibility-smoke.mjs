@@ -238,6 +238,26 @@ async function challenges() {
     await field('task').selectOption(task);
     await audit(page, 'challenge ' + task + ' form');
   }
+  // Authoring by keyboard: values, commitments, download, then the handoff to the round form.
+  const author = name => page.locator(`#author-form [name="${name}"]`);
+  await author('w0').focus();
+  await press(page.getByRole('button', { name: 'Create commitments', exact: true }));
+  await says(page, 'author-form-status', /Enter a model, a benchmark or both/, 'bad');
+  assert.equal((await focused(page)).id, 'author-form-status');
+  await audit(page, 'authoring error');
+  for (const [name, value] of Object.entries({ w0: 2, w1: 3, bias: 1, threshold: 10 })) await author(name).fill(String(value));
+  await author('rows').fill(await readFile('examples/ml/atlas16.csv', 'utf8'));
+  await press(page.getByRole('button', { name: 'Create commitments', exact: true }));
+  await says(page, 'author-form-status', /Commitments created/, 'good');
+  assert.equal((await focused(page)).id, 'author-form-status');
+  await audit(page, 'authored commitments');
+  const downloading = page.waitForEvent('download');
+  await press(page.locator('#author-form-download'));
+  await (await downloading).path();
+  await press(page.locator('#author-form-use-model'));
+  assert.equal((await focused(page)).name, 'model', 'the commitment takes focus to the commit form');
+  await press(page.locator('#author-form-clear'));
+  assert.equal((await focused(page)).name, 'w0', 'clearing returns focus to the first value');
   rpc.fault = { getLedgerEntries: 'http' };
   await field('task').selectOption('inspect');
   await page.locator('#challenge-form-prepare').click();
@@ -245,7 +265,7 @@ async function challenges() {
   await audit(page, 'challenge RPC failure');
   assert.deepEqual(context.pageErrors, []);
   await context.close();
-  console.log('PASS challenges: keyboard inspection and review; no axe violations or overflow in form, ' +
+  console.log('PASS challenges: keyboard inspection, review and authoring; no axe violations or overflow in form, ' +
     'populated, review and error states.');
 }
 

@@ -258,6 +258,32 @@
           <a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/challenges-v2.md">Challenge protocol and limits</a>
         </div>
       </div>
+      <div class="studio-grid">
+        <form id="author-form" class="panel form-stack" aria-labelledby="author-title" autocomplete="off" spellcheck="false">
+          <h2 id="author-title">Create commitments on this device</h2>
+          <p>Enter a model, a benchmark or both. A curator needs only the benchmark, a participant only the model. Nothing in this panel is sent anywhere. Use synthetic data.</p>
+          <label>Load a model, benchmark or private file (.json or .csv)<input name="file" type="file" accept="application/json,text/csv,.json,.csv"></label>
+          <p>The model predicts true when weight 1 × x0 + weight 2 × x1 + bias reaches the decision threshold. Every value is a whole number from 0 to 255.</p>
+          <label>Weight 1<input name="w0" inputmode="numeric" maxlength="3"></label>
+          <label>Weight 2<input name="w1" inputmode="numeric" maxlength="3"></label>
+          <label>Bias<input name="bias" inputmode="numeric" maxlength="3"></label>
+          <label>Decision threshold<input name="threshold" inputmode="numeric" maxlength="3"></label>
+          <label>Benchmark: a header line, then 16 rows of x0,x1,label<textarea name="rows" rows="8" maxlength="4096" wrap="off" placeholder="x0,x1,label&#10;12,40,1"></textarea></label>
+          <button class="button primary" type="submit">Create commitments</button>
+          <button id="author-form-clear" class="button" type="button">Clear this panel</button>
+        </form>
+        <div class="panel output form-stack"><h2>Commitments</h2>
+          <p id="author-form-status" role="status" tabindex="-1" class="status"></p>
+          <dl id="author-form-facts" class="facts" hidden></dl>
+          <div id="author-form-result" class="form-stack" hidden>
+            <p>The private file holds your inputs and their random salts. Without it you cannot recreate these commitments or prove against them. Never share or upload it.</p>
+            <button id="author-form-download" class="button primary" type="button">Download private file</button>
+            <button id="author-form-use-model" class="button" type="button">Use the model in a commit</button>
+            <button id="author-form-use-benchmark" class="button" type="button">Use the benchmark in a new round</button>
+          </div>
+          <a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/challenges-v2.md#author-a-model-and-benchmark">Authoring guide and limits</a>
+        </div>
+      </div>
     </section>
     <section id="connect" class="view" aria-labelledby="connect-title" hidden>
       <div class="pagehead"><h1 id="connect-title">Zyronix Connect</h1><p>Let an application or AI agent check Zyronix evidence before it acts. Read-only, experimental and Stellar Testnet only.</p></div>

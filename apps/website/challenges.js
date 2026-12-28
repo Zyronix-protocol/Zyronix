@@ -461,4 +461,20 @@ export function mountChallenges({ wallet, renderFacts, clearFacts, status, trans
       sending = form.inert = el('review').inert = false;
     }
   });
+
+  return {
+    /** Puts a locally created commitment into the form of the task that needs it. Sends nothing. */
+    useCommitment(task, name, value) {
+      if (sending) return;
+      inspected = undefined;
+      field('task').value = task;
+      field(name).value = value;
+      field('saved').checked = false;
+      reset();
+      field(name).focus();
+      status('challenge-form-status', name === 'model'
+        ? 'Model commitment added. Enter the round and pins, then simulate.'
+        : 'Benchmark commitment added and still private. Generate a salt and opening, and save both secrets.');
+    },
+  };
 }
