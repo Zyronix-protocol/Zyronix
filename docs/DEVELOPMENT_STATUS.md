@@ -25,8 +25,15 @@ independent release workflow had failed at the hash comparison on the prior
 main revision; embedded Cargo registry paths explain the differing bytes.
 Two isolated clean local rebuilds of all four WASMs produced matching hashes.
 The remap fix, [persistent service deployment plan](deployment-testnet.md),
-environment validator and [pilot guide](pilot-testnet.md) require committed
-CI validation. Nexus remains local, and a complete external application
+environment validator and [pilot guide](pilot-testnet.md) were committed at
+[`82af27a`](https://github.com/Zyronix-protocol/Zyronix/commit/82af27ac4673d963a22952d4081768d97b66b0e2).
+The [release provenance workflow](https://github.com/Zyronix-protocol/Zyronix/actions/runs/52271309423)
+passed two clean builds, negative tests, signing and verification; the
+[operations workflow](https://github.com/Zyronix-protocol/Zyronix/actions/runs/52271309422)
+and [full CI](https://github.com/Zyronix-protocol/Zyronix/actions/runs/52271309414)
+passed. Vercel deployment `dpl_3R6TSuA8WisXCnpj43CwX7s64EUE` is READY and
+aliased at [the public site](https://zyronix-chi.vercel.app/). Nexus remains
+local, and a complete external application
 journey is blocked by missing hosted storage, model/evaluation resources and
 real wallet acceptance. Mainnet remains blocked.
 

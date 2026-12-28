@@ -7,8 +7,9 @@ acceptance run are not recorded. [Deployment](../deployment-testnet.md) and
 The last inspected release-provenance run failed because isolated Cargo homes
 embedded different absolute registry paths in three WASM binaries. The workflow
 now remaps those homes; two isolated local rebuilds matched all four SHA-256
-hashes. A passing protected-branch independent CI rebuild and signed run are
-still required before gate M changes status. Mainnet remains blocked.
+hashes. The [protected-branch rebuild and signed-bundle verification](https://github.com/Zyronix-protocol/Zyronix/actions/runs/52271309423)
+passed at `82af27a`; independent machine verification and release signer
+review remain gate M requirements. Mainnet remains blocked.
 The [fresh synthetic Testnet exercise](../deployments/v86-testnet.json) confirms
 one certification, pinned gate use and revocation, while its development setup
 and distinct deployed WASM are not signed release or independent review

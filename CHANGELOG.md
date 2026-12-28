@@ -12,9 +12,10 @@
 - Added validated Nexus launch settings for local, test, preview and public
   Testnet stages with HTTPS and private persistent-path checks.
 - Corrected independent release builds to remap both isolated Cargo registry
-  homes to one deterministic source path. The CI reproducibility gate and
-  signed provenance remain mandatory; this entry does not claim a successful
-  post-change workflow run.
+  homes to one deterministic source path. The
+  [post-change independent rebuild, negative tests and signed-provenance verification](https://github.com/Zyronix-protocol/Zyronix/actions/runs/52271309423)
+  passed on commit `82af27a`; independent security and release signer review
+  remain open.
 
 ## Studio authoring and live passport handoff
 

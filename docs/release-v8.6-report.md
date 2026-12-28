@@ -18,9 +18,12 @@ Nexus still uses SQLite WAL on a local filesystem and the indexer uses separate
 SQLite event databases. No database migration or service deployment was made.
 
 The existing Vercel project `zyronix` has a READY production deployment
-`dpl_C8EL44Bfbwk2MgcxAANdFdvjY34C` from `ba79d0b…` at
+`dpl_3R6TSuA8WisXCnpj43CwX7s64EUE` from
+[`82af27a`](https://github.com/Zyronix-protocol/Zyronix/commit/82af27ac4673d963a22952d4081768d97b66b0e2) at
 [zyronix-chi.vercel.app](https://zyronix-chi.vercel.app/). The site returned
-HTTP 200 in a fresh Chromium session. Captured actual public screenshots:
+HTTP 200 after redeployment; the captured Chromium screenshots below are from
+the preceding site build `dpl_C8EL44Bfbwk2MgcxAANdFdvjY34C`, whose
+website source was unchanged by this release-engineering commit:
 [home](release-evidence/public-home.png),
 [locally verified sample proof](release-evidence/public-sample-proof.png), and
 [unavailable historical certificate](release-evidence/public-verification-result.png).
@@ -139,10 +142,16 @@ SHA-256 for all four intended release artifacts:
 | `zyronix_agent_passport.wasm` | `8797d7b45c65c0b23989aa04c77010651e15fbfd4bbdca4f1de7686b0848d1c0` |
 | `zyronix_review_delegation.wasm` | `19948745761d5ff6341f910b87b2014027948187b98ff58095723e5e5387fd1c` |
 
-These local builds used the immutable `ba79d0b…` release sources; the modified
-workflow was not yet committed. The full post-change independent CI rebuild
-and signature must pass before this is a signed reproducible release claim. Historical deployed
-WASM hashes and contract identities were not changed.
+These local builds used the immutable `ba79d0b…` release sources. The
+[post-change release workflow](https://github.com/Zyronix-protocol/Zyronix/actions/runs/52271309423)
+on `82af27a` passed the independent hash/metadata comparison, negative tests,
+OIDC signing and independent signed-bundle verification. The
+[operations workflow](https://github.com/Zyronix-protocol/Zyronix/actions/runs/52271309422)
+and [complete CI](https://github.com/Zyronix-protocol/Zyronix/actions/runs/52271309414)
+also passed on `82af27a`. The release artifacts are build-provenance verified for this
+commit; independent security review, ceremony validation and release signer
+review remain open. Historical deployed WASM hashes and contract identities
+were not changed by the reproducibility fix.
 
 Remaining blockers: provisioned persistent Nexus/indexer host, real HTTPS
 same-origin routing and monitored backup schedule; a public application model
