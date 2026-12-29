@@ -96,6 +96,22 @@ class NexusRestoreInvalidationTests(unittest.TestCase):
         )
         self.assertEqual(st, 201)
 
+        path = "/v1/organizations/" + org["id"]
+
+        def create(collection, **fields):
+            status, record, _ = _call(self.app, "POST", path + "/" + collection, body=fields,
+                                      cookie=sess_cookie, csrf=csrf)
+            self.assertEqual(status, 201, record)
+            return record
+
+        project = create("projects", name="Recovery")
+        metadata = dict(project_id=project["id"], description="", commitment_hex=None,
+                        onchain_contract=None, onchain_profile_id=None)
+        model = create("models", name="Baseline", model_format='bounded-binary-classifier-u8-v1', **metadata)
+        benchmark = create("benchmarks", name="Holdout", relation='ReferenceExact', row_count=4, **metadata)
+        draft = create("evaluations", project_id=project["id"], model_id=model["id"], model_version=1,
+                       benchmark_id=benchmark["id"], benchmark_version=1)
+
         ch_kp = Keypair.random()
         st, ch, hdrs = _call(self.app, "POST", "/v1/auth/challenge", body={"account": ch_kp.public_key})
         self.assertEqual(st, 201)
@@ -132,6 +148,10 @@ class NexusRestoreInvalidationTests(unittest.TestCase):
         st_org, fetched, _ = _call(restarted_app, "GET", f"/v1/organizations/{org['id']}", cookie=new_cookie)
         self.assertEqual(st_org, 200)
         self.assertEqual(fetched["name"], "Durable Org")
+
+        status, history, _ = _call(restarted_app, "GET", path + "/evaluations", cookie=new_cookie)
+        self.assertEqual(status, 200)
+        self.assertEqual(history["items"], [draft])
 
         with closing(sqlite3.connect(restore_path)) as db:
             self.assertEqual(current_auth_epoch(db), 2)

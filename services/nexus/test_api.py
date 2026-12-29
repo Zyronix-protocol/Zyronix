@@ -467,6 +467,23 @@ class NexusTest(unittest.TestCase):
                                          {**benchmark_body, "row_count": 4})[0], 400)
         self.assertEqual(self.authorized(owner, "POST", benchmark_path,
                                          {**benchmark_body, "relation": "VeilAnything"})[0], 400)
+        drafts = org + "/evaluations"
+        inputs = {"project_id": project["id"], "model_id": model["id"], "model_version": 2,
+                  "benchmark_id": benchmark["id"], "benchmark_version": 1}
+        for field, value in (("state", "certified"), ("proof", "private"), ("model_version", True)):
+            self.assertEqual(self.authorized(owner, "POST", drafts, {**inputs, field: value})[0], 400)
+        self.assertEqual(self.authorized(viewer, "POST", drafts, inputs)[0], 403)
+        self.assertEqual(self.authorized(outsider, "GET", drafts)[0], 404)
+        self.assertEqual(self.authorized(owner, "POST", drafts, {**inputs, "model_version": 1})[0], 409)
+        _, second = self.authorized(owner, "POST", org + "/projects", {"name": "Separate project"})
+        self.assertEqual(self.authorized(owner, "POST", drafts, {**inputs, "project_id": second["id"]})[0], 404)
+        code, draft = self.authorized(owner, "POST", drafts, inputs)
+        self.assertEqual(code, 201, draft)
+        self.assertEqual((draft["state"], draft["relation"], draft["benchmark_version"]),
+                         ("draft", benchmark["relation"], 1))
+        self.assertEqual(self.authorized(owner, "POST", drafts, inputs)[0], 409)
+        self.assertEqual(self.authorized(viewer, "GET", drafts)[1]["items"], [draft])
+
         version = {k: v for k, v in benchmark_body.items() if k != "project_id"}
         version.update({"expected_version": 1, "name": "Holdout v2", "commitment_hex": "d" * 64})
         code, benchmark_v2 = self.authorized(owner, "POST", benchmark_item + "/versions", version)
@@ -477,6 +494,8 @@ class NexusTest(unittest.TestCase):
         code, archived = self.authorized(owner, "POST", benchmark_item + "/archive", {})
         self.assertEqual((code, archived["archived_at"]), (200, self.now))
         self.assertEqual(self.authorized(owner, "POST", benchmark_item + "/archive", {})[0], 409)
+        self.assertEqual(self.authorized(owner, "GET", drafts)[1]["items"], [draft])
+        self.assertEqual(self.authorized(owner, "POST", drafts, {**inputs, "benchmark_version": 2})[0], 409)
         events = self.authorized(owner, "GET", org + "/audit")[1]["items"]
         self.assertIn("model.created", [event["action"] for event in events])
         self.assertIn("benchmark.version_created", [event["action"] for event in events])
@@ -525,7 +544,7 @@ class NexusTest(unittest.TestCase):
             self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 1)
         migrated = Nexus(legacy, self.origin)
         with migrated.store.transaction() as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 4)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 5)
             self.assertEqual(db.execute("SELECT auth_epoch FROM deployment WHERE singleton = 1").fetchone()[0], 1)
             self.assertEqual(db.execute("SELECT name FROM projects").fetchone()[0], "Legacy Project")
             self.assertEqual(db.execute("SELECT account FROM memberships").fetchone()[0], key.public_key)

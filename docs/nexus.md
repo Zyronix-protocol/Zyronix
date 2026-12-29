@@ -268,3 +268,23 @@ Open **Organization activity** to read the audit trail in cursor order. Load
 additional pages with **Load more activity**. Changing organizations closes
 the activity history and clears the previous membership list. Only owners can
 read these views. Nexus checks active membership on each API request.
+
+## Project evaluation drafts
+
+Migration 005 adds one draft per organization, project and pair of model and
+benchmark versions. After backing up the database, start Nexus to apply the
+migration and check `/readyz`. Restoring a pre-migration snapshot requires
+the corresponding older service revision.
+
+Create an active model and benchmark in one project. In **Evaluation drafts**,
+choose both versions and save. The owner and editors can create drafts. Viewers
+can read the records. The API accepts only `project_id`, `model_id`,
+`model_version`, `benchmark_id` and `benchmark_version` at
+`POST /v1/organizations/{org}/evaluations`. List with GET and the existing
+`after` cursor. A 409 indicates a duplicate pair, an archived input or a
+version conflict. Refresh the project and inspect the versions before retrying.
+
+Drafts display the original public commitments and relation from the selected
+versions. Missing commitments are displayed as unspecified. Proof generation,
+verification and policy authorization each require separate evidence. No
+client-supplied status, witness or proof is accepted by the draft endpoint.

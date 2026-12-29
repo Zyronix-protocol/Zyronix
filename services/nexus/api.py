@@ -73,6 +73,9 @@ ROUTES = (
     Route("POST", "/v1/organizations/{org}/benchmarks/{benchmark_id}/versions", "new_benchmark_version", 201,
           body=("expected_version", "name", "description", "relation", "row_count", "commitment_hex", "onchain_contract", "onchain_profile_id")),
     Route("POST", "/v1/organizations/{org}/benchmarks/{benchmark_id}/archive", "archive_benchmark"),
+    Route("GET", "/v1/organizations/{org}/evaluations", "list_evaluations", paginated=True),
+    Route("POST", "/v1/organizations/{org}/evaluations", "new_evaluation", 201,
+          body=("project_id", "model_id", "model_version", "benchmark_id", "benchmark_version")),
     Route("GET", "/v1/organizations/{org}/agents", "list_agents", paginated=True),
     Route("POST", "/v1/organizations/{org}/agents", "new_agent", 201,
           body=("name", "description", "declared_runtime_account")),
@@ -273,7 +276,7 @@ class Nexus:
                 for table in (
                     "challenges", "sessions", "organizations", "memberships", "projects", "audit_events",
                     "agent_heads", "agent_versions", "model_heads", "model_versions",
-                    "benchmark_heads", "benchmark_versions",
+                    "benchmark_heads", "benchmark_versions", "evaluations",
                 ):
                     db.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone()
             return {"ready": True, "network_id": auth.NETWORK_ID}
@@ -446,6 +449,13 @@ class Context:
 
     def archive_benchmark(self, org, benchmark_id):
         return resources.archive_benchmark(self.db, self.now, org, self.actor, benchmark_id)
+
+    def list_evaluations(self, org, after):
+        return resources.evaluations(self.db, org, self.actor, after)
+
+    def new_evaluation(self, org, project_id, model_id, model_version, benchmark_id, benchmark_version):
+        return resources.create_evaluation(self.db, self.now, org, self.actor, project_id,
+                                           model_id, model_version, benchmark_id, benchmark_version)
 
     def list_agents(self, org, after):
         return agents.agents(self.db, org, self.actor, after)

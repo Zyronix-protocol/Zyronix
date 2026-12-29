@@ -1,5 +1,14 @@
 # Development status — December 29, 2026
 
+## V9 evaluation preparation
+
+The local Nexus workspace persists project evaluation drafts in migration 005.
+Each draft pins a model version and benchmark version. API tests cover role
+checks, project scope, duplicate pairs, stale versions, archival, rejected proof
+and state fields, and history after resource updates. Guided proving and live
+certification still require integration with the existing local tools.
+
+
 ## V9 workspace access
 
 The local Nexus workspace now exposes owner-managed viewer and editor grants,

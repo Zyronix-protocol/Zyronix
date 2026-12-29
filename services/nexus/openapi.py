@@ -16,6 +16,10 @@ INPUTS = {
     "challenge_id": TOKEN,
     "declared_runtime_account": ACCOUNT,
     "description": {"type": "string", "maxLength": 240},
+    "model_id": IDENTIFIER,
+    "benchmark_id": IDENTIFIER,
+    "model_version": {"type": "integer", "minimum": 1, "maximum": 2**63 - 1},
+    "benchmark_version": {"type": "integer", "minimum": 1, "maximum": 2**63 - 1},
     "project_id": IDENTIFIER,
     "model_format": {"const": "bounded-binary-classifier-u8-v1"},
     "relation": {"enum": ["ReferenceExact", "AtlasThreshold"]},
@@ -67,6 +71,13 @@ MODELS = {
         onchain_profile_id={"anyOf": [STRING, NULL]}, changed_by=ACCOUNT, recorded_at=INTEGER,
         archived_at={"anyOf": [INTEGER, NULL]},
     ),
+    "Evaluation": fields(
+        id=IDENTIFIER, organization_id=IDENTIFIER, project_id=IDENTIFIER,
+        model_id=IDENTIFIER, model_version=INTEGER, benchmark_id=IDENTIFIER, benchmark_version=INTEGER,
+        model_name=STRING, benchmark_name=STRING, relation=INPUTS["relation"], row_count=INTEGER,
+        model_commitment=INPUTS["commitment_hex"], benchmark_commitment=INPUTS["commitment_hex"],
+        created_by=ACCOUNT, created_at=INTEGER, state={"const": "draft"},
+    ),
     "Benchmark": fields(
         id=IDENTIFIER, organization_id=IDENTIFIER, project_id=IDENTIFIER, benchmark_id=IDENTIFIER,
         version=INTEGER, name=STRING, description=STRING, relation=INPUTS["relation"], row_count=INTEGER,
@@ -106,6 +117,7 @@ RESULTS = {
     "project": ref("Project"),
     "list_models": page("Model"), "new_model": ref("Model"), "model": ref("Model"),
     "model_versions": page("Model"), "new_model_version": ref("Model"), "archive_model": ref("Model"),
+    "list_evaluations": page("Evaluation"), "new_evaluation": ref("Evaluation"),
     "list_benchmarks": page("Benchmark"), "new_benchmark": ref("Benchmark"), "benchmark": ref("Benchmark"),
     "benchmark_versions": page("Benchmark"), "new_benchmark_version": ref("Benchmark"), "archive_benchmark": ref("Benchmark"),
     "events": page("AuditEvent"),
@@ -152,7 +164,7 @@ def describe(routes, params, cookie):
             statuses.extend([411, 413, 415])
         if route.handler in {
             "set_member", "revoke_member", "update_agent", "rotate_agent", "transfer_agent", "revoke_agent",
-            "new_model_version", "archive_model", "new_benchmark_version", "archive_benchmark",
+            "new_evaluation", "new_model_version", "archive_model", "new_benchmark_version", "archive_benchmark",
         }:
             statuses.append(409)
         if route.handler in {"challenge", "exchange"}:

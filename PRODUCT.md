@@ -48,8 +48,10 @@ Existing routes and trust boundaries are preserved.
 The next product milestone is a guided evaluation-to-certificate journey: a scoped
 project, supported relation and benchmark selection, local witness preparation and
 proof, explicit certification review, and verification of the resulting certificate.
-Persistent project/model management and a deployed Nexus-backed account workspace are
-targets, not features implied by this navigation reorganization.
+The local [Nexus workspace](docs/nexus.md) stores projects, model and benchmark
+versions, and evaluation drafts. Operators need a persistent host for external
+access. A draft records selected inputs. Certification requires a separate proof
+and an authorized ledger transaction.
 
 ## User personas and jobs
 

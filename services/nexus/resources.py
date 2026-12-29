@@ -214,3 +214,51 @@ def new_benchmark_version(db, now, org, actor, benchmark_id, expected, name, des
 
 def archive_benchmark(db, now, org, actor, benchmark_id):
     return archive(db, now, org, actor, benchmark_id, "benchmark")
+
+
+# Resolve display fields from the exact versions selected at creation, even
+# after a new version is published or the resource is archived.
+EVALUATION_SELECT = """
+    SELECT e.*, m.name AS model_name, b.name AS benchmark_name, b.relation, b.row_count,
+           m.commitment_hex AS model_commitment, b.commitment_hex AS benchmark_commitment,
+           'draft' AS state
+    FROM evaluations e
+    JOIN model_versions m ON m.organization_id=e.organization_id
+        AND m.model_id=e.model_id AND m.version=e.model_version
+    JOIN benchmark_versions b ON b.organization_id=e.organization_id
+        AND b.benchmark_id=e.benchmark_id AND b.version=e.benchmark_version
+    WHERE e.organization_id=?
+"""
+
+
+def evaluations(db, org, actor, after):
+    require_role(db, org, actor)
+    return page(db, EVALUATION_SELECT + " AND e.id>? ORDER BY e.id LIMIT ?",
+                (org,), after, "id", ID_PATTERN)
+
+
+def create_evaluation(db, now, org, actor, project_id, model_id, model_version,
+                      benchmark_id, benchmark_version):
+    project_access(db, org, actor, project_id, write=True)
+    for kind, ident, version in (("model", model_id, model_version),
+                                 ("benchmark", benchmark_id, benchmark_version)):
+        if not isinstance(ident, str) or not re.fullmatch(ID_PATTERN, ident):
+            raise ApiError(400, "invalid_resource", "Choose a valid resource ID")
+        record = current(db, org, ident, kind)
+        if record["project_id"] != project_id:
+            raise ApiError(404, "resource_unavailable", "Resource unavailable in this project")
+        if record["version"] != expected_version(version) or record["archived_at"] is not None:
+            raise ApiError(409, "evaluation_inputs_changed", "Choose active, current versions and retry")
+
+    ident = uuid.uuid4().hex
+    result = db.execute(
+        "INSERT INTO evaluations (organization_id, project_id, id, model_id, model_version,"
+        " benchmark_id, benchmark_version, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        " ON CONFLICT (organization_id, project_id, model_id, model_version, benchmark_id, benchmark_version)"
+        " DO NOTHING",
+        (org, project_id, ident, model_id, model_version, benchmark_id, benchmark_version, actor, now),
+    )
+    if not result.rowcount:
+        raise ApiError(409, "duplicate_evaluation", "This version pair already has an evaluation")
+    audit(db, now, actor, "evaluation.created", org=org, target=ident)
+    return dict(db.execute(EVALUATION_SELECT + " AND e.id=?", (org, ident)).fetchone())

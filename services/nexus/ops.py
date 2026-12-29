@@ -20,7 +20,7 @@ from .store import SCHEMA_VERSION, Store, audit, bump_auth_epoch, current_auth_e
 REQUIRED_TABLES = (
     "deployment", "challenges", "sessions", "organizations",
     "memberships", "projects", "audit_events", "agent_heads", "agent_versions",
-    "model_heads", "model_versions", "benchmark_heads", "benchmark_versions",
+    "model_heads", "model_versions", "benchmark_heads", "benchmark_versions", "evaluations",
 )
 
 

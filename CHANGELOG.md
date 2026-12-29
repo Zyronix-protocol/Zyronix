@@ -2,6 +2,9 @@
 
 ## Unreleased — V9 public product surfaces
 
+- Added authenticated Nexus membership management, owner audit history and SQLite migration 005 for project evaluation drafts. Drafts pin the selected model and benchmark versions and reject stale, archived or duplicate inputs.
+
+
 - Added public Stellar, Soroban, privacy/security, network evidence and developer pages, and expanded the homepage around the register → evaluate → prove → certify → verify → integrate lifecycle.
 - Added a read-only Testnet evidence page with independently configured issuer and executable hash pins, current policy reads, fail-closed unavailable-state messaging and separate recorded transaction checks. It does not create authorization or submit transactions.
 - Preserved the existing workspace proof, verification, wallet and contract workflows. Documented the remaining hosted Nexus, durable resource, setup review and external adoption gaps in [the V9 implementation matrix](docs/development/V9-AUDIT.md).

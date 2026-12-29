@@ -4,6 +4,8 @@ let session, challenge, membership, expiry;
 let generation = 0;
 
 function clearContext() {
+  el('draft').hidden = true;
+  for (const id of ['draft-model', 'draft-benchmark', 'drafts', 'draft-help']) el(id).replaceChildren();
   membership = null;
   for (const id of ['records', 'models', 'benchmarks', 'members', 'events']) el(id).replaceChildren();
   el('grant').reset();
@@ -192,11 +194,12 @@ async function refresh() {
     el('records').textContent = 'Create a project before adding model, benchmark or agent metadata.';
     return;
   }
-  const [agents, models, benchmarks] = await Promise.all([
-    collection(path + '/agents'), collection(path + '/models'), collection(path + '/benchmarks'),
+  const [agents, models, benchmarks, evaluations] = await Promise.all([
+    collection(path + '/agents'), collection(path + '/models'), collection(path + '/benchmarks'), collection(path + '/evaluations'),
   ]);
   const selectedModels = models.filter(item => item.project_id === projectId);
   const selectedBenchmarks = benchmarks.filter(item => item.project_id === projectId);
+  showDrafts(selectedModels, selectedBenchmarks, evaluations.filter(item => item.project_id === projectId), roleCanWrite);
   if (!selectedModels.length) el('models').textContent = 'No model records in this project.';
   for (const item of selectedModels) renderResource(item, 'model', path);
   if (!selectedBenchmarks.length) el('benchmarks').textContent = 'No benchmark records in this project.';
@@ -206,6 +209,52 @@ async function refresh() {
 }
 
 function optional(value) { return value.trim() || null; }
+
+function showDrafts(models, benchmarks, drafts, canWrite) {
+  for (const [select, items] of [[el('draft-model'), models], [el('draft-benchmark'), benchmarks]]) {
+    for (const item of items) {
+      if (item.archived_at !== null) continue;
+      const relation = item.relation ? ' · ' + item.relation : '';
+      const option = new Option(item.name + ' · v' + item.version + relation + ' · ' + item.id, item.id);
+      option.dataset.version = String(item.version);
+      select.add(option);
+    }
+  }
+  const ready = el('draft-model').length && el('draft-benchmark').length;
+  el('draft').hidden = !canWrite || !ready;
+  if (!ready && canWrite) el('draft-help').textContent = 'Add an active model and benchmark to prepare an evaluation.';
+  if (!drafts.length) el('drafts').textContent = 'No drafts in this project.';
+  for (const draft of drafts) {
+    const card = document.createElement('article');
+    card.className = 'panel resource-card';
+    const title = document.createElement('h3');
+    title.textContent = draft.model_name + ' · v' + draft.model_version + ' · ' +
+      draft.benchmark_name + ' · v' + draft.benchmark_version;
+    const status = document.createElement('p');
+    status.textContent = 'Draft · ' + draft.relation + ' · ' + draft.row_count + ' rows · Proof and certification pending';
+    const id = document.createElement('code');
+    id.textContent = draft.id;
+    card.append(title, status, id);
+    for (const [label, value] of [['Model', draft.model_commitment], ['Benchmark', draft.benchmark_commitment]]) {
+      const commitment = document.createElement('p');
+      commitment.textContent = label + ' commitment · ' + (value || 'unspecified');
+      card.append(commitment);
+    }
+    el('drafts').append(card);
+  }
+}
+
+submit('draft', async () => {
+  const model = el('draft-model').selectedOptions[0];
+  const benchmark = el('draft-benchmark').selectedOptions[0];
+  await api(organizationPath() + '/evaluations', {
+    project_id: el('project').value,
+    model_id: model.value, model_version: Number(model.dataset.version),
+    benchmark_id: benchmark.value, benchmark_version: Number(benchmark.dataset.version),
+  });
+  await refresh();
+  return 'Draft saved with the selected versions.';
+});
 
 function renderResource(record, kind, orgPath) {
   const id = record.id || record[`${kind}_id`];

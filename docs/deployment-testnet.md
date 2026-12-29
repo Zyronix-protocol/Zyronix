@@ -11,7 +11,7 @@ separate services. Do not interpret historical receipts as current authorization
 | --- | --- | --- |
 | Website and browser proof workspace | `apps/website`, `explorer`, Vercel `vercel.json`; no server-side data writes | Existing Vercel static project for public pages and browser-only Testnet Studio |
 | Nexus application | `services/nexus`, WSGI, SQLite WAL, same-origin cookies and CSRF; current launcher binds loopback | One persistent Linux VM or container host with a durable encrypted block volume and HTTPS reverse proxy; one Nexus process initially |
-| Nexus database | SQLite schema migrations 001–004 and transaction-scoped authorization | Local filesystem on that persistent volume, never a serverless function filesystem or network share; retain WAL files with the database during recovery |
+| Nexus database | SQLite schema migrations 001–005 and transaction-scoped authorization | Local filesystem on that persistent volume, never a serverless function filesystem or network share; retain WAL files with the database during recovery |
 | Indexer and read-only history | `services/indexer/multi.py` coordinates isolated SQLite databases; loopback-only API | Same persistent host initially, separate private directory and process; scheduled bounded sync; proxy only public read endpoints |
 | Stellar RPC | Exact Testnet passphrase checked by readers and indexer | Official Testnet RPC or a separately operated compatible provider, with HTTPS and a measured retention window; unavailable RPC means no positive policy decision |
 | Policy verification | Browser Studio, Connect and contract `satisfies`/consumer | Direct pinned Testnet RPC read from clients; history API remains non-authoritative |
