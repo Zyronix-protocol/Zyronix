@@ -1,5 +1,22 @@
 # Development status — December 29, 2026
 
+## V9 local proof comparison
+
+A four-row Nexus draft with both commitments can export a comparison file.
+Proof Studio checks both fields against the locally verified result. A changed
+commitment suppresses the proof result. The original proof package, independent
+Testnet profile checks and transaction review keep their existing semantics.
+The comparison file supplies no authentication or authority. Public Nexus
+hosting, proof status persistence and a fresh signed certification run are open.
+
+
+Local checks used an isolated SQLite database, disposable application keys
+and Chromium. The Nexus desktop and mobile runs inspected every field of the
+download. The browser proof suite exercised a fresh sample export, matching
+re-import and refusal after one commitment changed. The proof generation
+exercise used a native proving key and an actual browser WASM prover with
+synthetic Testnet RPC and wallet responses. No signed transaction was submitted.
+
 ## V9 evaluation preparation
 
 The local Nexus workspace persists project evaluation drafts in migration 005.

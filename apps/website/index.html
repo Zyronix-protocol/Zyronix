@@ -105,6 +105,12 @@
             <p>Generate a fresh proof with a local development key. The score is public. The four input rows stay in memory on this device.</p>
             <button class="button primary" type="button" id="run-sample">Generate sample proof</button>
           </div>
+          <div id="draft-review" class="form-stack" hidden>
+            <label>Compare with a Nexus draft (optional)
+              <input id="draft-file" type="file" accept=".json,application/json">
+            </label>
+            <p>Export the four-row comparison file from Nexus. Check both commitments locally. The draft ID is a label supplied by the file. Stellar authorization requires a separate policy check.</p>
+          </div>
           <form id="studio-generate" class="form-stack" hidden>
             <h2>Prove a registered evaluation</h2>
             <p>Use the reference four-row relation and files that match an active Testnet profile. <a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/usage.md">Prepare evaluation files</a></p>

@@ -59,18 +59,26 @@ async function privateWitnessProof() {
     const form = page.locator('#studio-generate');
     await form.getByLabel('Registered profile ID').fill(receipt.profile);
     await form.getByLabel('Subject’s Stellar account').fill(subject);
-    async function generate(witnessFile) {
+    async function generate(witnessFile, review) {
       await page.getByRole('button', { name: 'Generate', exact: true }).click();
+      if (review) await page.locator('#draft-file').setInputFiles(jsonFile('review.json', review));
       await form.getByLabel('Private witness (JSON)').setInputFiles(witnessFile);
       await form.getByLabel('Matching proving key').setInputFiles(join(dir, 'proving.key'));
       await form.getByRole('button', { name: 'Generate proof locally' }).click();
     }
 
-    await generate(join(dir, 'witness.json'));
+    const review = {
+      format: 'nexus-commitments-v1', draft_id: 'b'.repeat(32), relation: 'ReferenceExact',
+      model_commitment: commitments.model_commitment, benchmark_commitment: commitments.benchmark_commitment,
+    };
+    await generate(join(dir, 'witness.json'), review);
     await says(page, 'proof-status', /Ready for certification/, 'good');
     assert.match(await page.innerText('#proof-facts'), /4 \/ 4 correct/);
     assert.equal(await form.locator('[name=witness]').evaluate(input => input.files.length), 0);
     assert.equal(await form.locator('[name=key]').evaluate(input => input.files.length), 0);
+    assert.match(await page.innerText('#proof-facts'), /Both supplied commitments match/);
+    assert.equal(await page.locator('#draft-file').evaluate(input => input.files.length), 0);
+    assert.ok(outbound.every(entry => !entry.includes(review.draft_id)));
     const bundle = await downloadProof(page);
     assert.deepEqual(Object.keys(bundle).sort(), ['binding', 'evaluation', 'type', 'version']);
     assert.equal(bundle.binding.subject, subject);

@@ -7,8 +7,7 @@ support is limited to the bounded two-feature unsigned-byte binary classifier;
 benchmarks support `ReferenceExact` (four rows) and `AtlasThreshold` (sixteen
 rows). The service stores commitments and optional on-chain profile references
 as supplied metadata, not as admission or verification evidence. Private model
-files, benchmark rows, salts and witnesses are not accepted. Evaluation records
-and their proof/certification lifecycle are not yet implemented in Nexus. The history indexer
+files, benchmark rows, salts and witnesses are not accepted. Nexus stores version-pinned drafts. Proof Studio performs local proof checks with an optional draft comparison file. The history indexer
 continues to serve chain observations independently. Application membership,
 a session or a project identifier confers no permission on Stellar.
 
@@ -229,7 +228,7 @@ pinned SDK flow.
 ## Agent Studio
 
 With the local service running at its default origin, open
-[Agent Studio](http://127.0.0.1:8090/studio/agents). Use a test G address.
+[Application workspace](http://127.0.0.1:8090/studio/agents). Use a test G address.
 Review the origin, network, account, nonce and expiry. Sign the exact challenge
 with an external Stellar SEP-53 message signer and enter its Base64 signature.
 Never paste a seed. Plain Ed25519 signing of the raw text will fail.
@@ -288,3 +287,22 @@ Drafts display the original public commitments and relation from the selected
 versions. Missing commitments are displayed as unspecified. Proof generation,
 verification and policy authorization each require separate evidence. No
 client-supplied status, witness or proof is accepted by the draft endpoint.
+
+### Compare a draft with the browser prover
+
+1. Record the two public commitments as 64 lowercase hex characters on the
+   selected model and four-row benchmark versions. Keep synthetic private inputs
+   on the prover device. Save the draft and choose **Download comparison file**.
+2. In the public workspace open **Proof Studio** and choose **Generate** or
+   **Import proof**. Attach the JSON file, then use the usual proof inputs. The
+   selection applies to one attempt. Reattach it after changing modes or retrying.
+3. Inspect both displayed commitments against your independently chosen values.
+   A different commitment suppresses the result and transaction controls. Check
+   the source versions and rerun with the correct files.
+
+The 2 KiB comparison format contains only the format marker, draft ID,
+relation and two commitments. Anyone can construct this file. It supplies
+comparison values and grants no authority. The verifier still requires its
+own key, expected policy, subject and live Testnet state. The browser reads the
+file locally and sends no result to Nexus. The sixteen-row relation uses a
+separate native workflow.

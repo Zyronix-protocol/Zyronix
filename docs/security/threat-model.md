@@ -1,5 +1,16 @@
 # Threat model
 
+### Evaluation metadata and local comparison
+
+An organization writer can declare arbitrary public commitments. A downloaded
+draft file can also be replaced outside the service. Compare both commitments
+to independently selected values before relying on the evaluation. The local
+comparison checks equality only. The draft ID is an untrusted label and has no
+place in the contract inputs. The comparison file carries neither signing
+instructions nor a verifier address. Testnet authorization uses the existing
+pinned verifier, policy, subject and wallet review.
+
+
 ## Public application and release boundary
 
 The public static workspace does not host Nexus sessions or a durable index.

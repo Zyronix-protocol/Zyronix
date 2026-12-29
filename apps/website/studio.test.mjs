@@ -13,12 +13,25 @@ await build({
   entryPoints: ["apps/website/studio-client.js"], bundle: true, packages: "external",
   platform: "node", format: "esm", outfile: "dist/studio-test-bundle.mjs",
 });
-const { confirmWalletSignature, readBundle, assertMatchingEvaluation } = await import("../../dist/studio-test-bundle.mjs");
+const { confirmWalletSignature, readBundle, assertMatchingEvaluation, readComparison, matchDraft } = await import("../../dist/studio-test-bundle.mjs");
 
 test("browser WASM creates real proofs, verifies them and rejects changed scores", () => {
   assert.deepEqual(WebAssembly.Module.imports(module), []);
   const seed = Array.from(randomBytes(32));
   const { evaluation, key } = callProver(engine, { operation: "sample", seed });
+  const review = { format: "nexus-commitments-v1", draft_id: "a".repeat(32), relation: "ReferenceExact",
+    model_commitment: evaluation.model_commitment, benchmark_commitment: evaluation.benchmark_commitment };
+  const comparison = readComparison(review);
+  matchDraft(evaluation, comparison);
+  for (const field of ["model_commitment", "benchmark_commitment"]) {
+    const altered = { ...review, [field]: "f".repeat(64) };
+    assert.throws(() => matchDraft(evaluation, readComparison(altered)), /commitments differ/);
+    assert.throws(() => readComparison({ ...review, [field]: null }));
+  }
+  for (const extra of [{relation: "unrelated"}, {draft_id: "bogus"}, {state: "certified"},
+    {format: "unrecognized"}, {witness: "sensitive"}]) {
+    assert.throws(() => readComparison({ ...review, ...extra }));
+  }
   assert.equal(evaluation.score, 4);
   assert.deepEqual(callProver(engine, { operation: "verify", evaluation, key }), { valid: true });
   assert.deepEqual(callProver(engine, {

@@ -1,5 +1,6 @@
 """Opt-in browser exercise using a temporary local Nexus and ephemeral keys."""
 import base64
+import json
 import os
 import tempfile
 import threading
@@ -44,11 +45,19 @@ def exercise(browser, origin, width):
     expect(page.locator('#models .resource-card')).to_have_count(1)
     page.fill('#benchmark-create [name=name]', 'Four row reference')
     page.select_option('#benchmark-create [name=relation]', 'ReferenceExact')
+    page.fill('#benchmark-create [name=commitment_hex]', 'b' * 64)
     page.click('#benchmark-create button')
     expect(page.locator('#benchmarks .resource-card')).to_have_count(1)
     expect(page.locator('#benchmarks .resource-card')).to_contain_text('ReferenceExact · 4 rows')
     page.click('#draft button')
     expect(page.locator('#drafts article')).to_contain_text('Synthetic model · v1')
+    with page.expect_download() as download:
+        page.click('#drafts button')
+    comparison = json.loads(download.value.path().read_text())
+    assert comparison == {
+        "format": "nexus-commitments-v1", "draft_id": page.inner_text('#drafts code'),
+        "relation": "ReferenceExact", "model_commitment": "a" * 64, "benchmark_commitment": "b" * 64,
+    }
     page.click('#draft button')
     expect(page.locator('#notice')).to_contain_text('already has an evaluation')
     model_card = page.locator('#models .resource-card')

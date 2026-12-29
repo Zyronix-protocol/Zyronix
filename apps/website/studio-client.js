@@ -43,6 +43,26 @@ function point(record, name, length) {
   return identifier(record?.[name], name, length);
 }
 
+export function readComparison(raw) {
+  const keys = ["benchmark_commitment", "draft_id", "format", "model_commitment", "relation"];
+  if (!raw || raw.format !== "nexus-commitments-v1" || raw.relation !== "ReferenceExact" ||
+      Object.keys(raw).length !== keys.length ||
+      !keys.every(name => typeof raw[name] === "string") || !/^[a-f0-9]{32}$/.test(raw.draft_id)) {
+    throw new Error("Select a four-row comparison file exported from Nexus.");
+  }
+  return {
+    id: raw.draft_id,
+    model: point(raw, "model_commitment", 32),
+    benchmark: point(raw, "benchmark_commitment", 32),
+  };
+}
+
+export function matchDraft(evaluation, draft) {
+  if (evaluation.model_commitment !== draft.model || evaluation.benchmark_commitment !== draft.benchmark) {
+    throw new Error("The proof and draft commitments differ. Check both selected versions.");
+  }
+}
+
 export function readBundle(raw) {
   if (raw?.version !== 1 || !["testnet", "sample"].includes(raw.type)) {
     throw new Error("Choose a Zyronix version 1 proof package.");

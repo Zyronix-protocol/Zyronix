@@ -240,6 +240,32 @@ function showDrafts(models, benchmarks, drafts, canWrite) {
       commitment.textContent = label + ' commitment · ' + (value || 'unspecified');
       card.append(commitment);
     }
+    const help = document.createElement('p');
+    if (draft.relation !== 'ReferenceExact' || draft.row_count !== 4) {
+      help.textContent = 'Use the native 16-row workflow for this relation. The four-row Proof Studio cannot check this draft.';
+    } else if (!draft.model_commitment || !draft.benchmark_commitment) {
+      help.textContent = 'To compare with a proof, save both commitments in new input versions and create a new draft.';
+    } else {
+      const download = document.createElement('button');
+      download.type = 'button';
+      download.className = 'quiet';
+      download.textContent = 'Download comparison file';
+      download.onclick = () => {
+        const comparison = {
+          format: 'nexus-commitments-v1', draft_id: draft.id, relation: draft.relation,
+          model_commitment: draft.model_commitment, benchmark_commitment: draft.benchmark_commitment,
+        };
+        const blob = new Blob([JSON.stringify(comparison, null, 2)], {type: 'application/json'});
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'nexus-' + draft.id + '.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+      };
+      card.append(download);
+      help.textContent = 'Open Proof Studio and attach this file before generating or importing a proof. It includes the draft ID, relation and both public commitments.';
+    }
+    card.append(help);
     el('drafts').append(card);
   }
 }

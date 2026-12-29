@@ -10,7 +10,7 @@ import { policyVerdict } from "../../explorer/logic.js";
 import {
   DOCUMENT_LIMIT, KEY_LIMIT, assertCompatibleVerifier, assertMatchingEvaluation, assertMatchingKey,
   certificateFromResult, confirmWalletSignature, contractAddress, identifier, loadProfileBinding,
-  makeProofWorker, policyVersion, prepareCertification, readBinding, readBundle, recordType, subjectAddress,
+  matchDraft, readComparison, makeProofWorker, policyVersion, prepareCertification, readBinding, readBundle, recordType, subjectAddress,
 } from "./studio-client.js";
 
 import { inspectFiles, dashboardSnapshot, inspectHistory } from "./workspace.js";
@@ -117,6 +117,7 @@ function release(button) {
 
 function clearProof() {
   proof = prepared = undefined;
+  clearFacts("proof-facts");
   el("proof-output").hidden = true;
   el("transaction-review").hidden = true;
   el("transaction-link").hidden = true;
@@ -132,6 +133,8 @@ function studioMode(mode) {
     button.setAttribute("aria-pressed", String(active));
     el(`studio-${button.dataset.mode}`).hidden = !active;
   }
+  el("draft-review").hidden = mode === "sample";
+  el("draft-file").value = "";
   clearProof();
   status("proof-status", "Ready for your next evaluation.");
 }
@@ -142,10 +145,11 @@ function studioControls(busy, statusId) {
   if (busy && el("studio").contains(document.activeElement) && document.activeElement.matches("button")) {
     el(statusId).focus({ preventScroll: true });
   }
+  el("draft-file").disabled = busy;
   for (const button of document.querySelectorAll("#studio button")) button.disabled = busy;
 }
 
-function presentProof(bundle) {
+function presentProof(bundle, comparison) {
   proof = bundle;
   const evaluation = bundle.evaluation;
   const facts = [
@@ -157,6 +161,9 @@ function presentProof(bundle) {
     facts.push(["Contract", bundle.binding.contract], ["Profile", bundle.binding.profile],
       ["Subject", bundle.binding.subject], ["Nonce", bundle.binding.nonce]);
   }
+  if (comparison) facts.push(["Draft ID from file", comparison.id],
+    ["Draft comparison", "Both supplied commitments match"],
+    ["Model commitment", comparison.model], ["Benchmark commitment", comparison.benchmark]);
   renderFacts("proof-facts", facts);
   el("proof-output").hidden = false;
   el("sample-certificate").hidden = bundle.type !== "sample";
@@ -172,7 +179,23 @@ async function runStudio(task, pending) {
   studioControls(true, "proof-status");
   status("proof-status", pending);
   try {
-    presentProof(await task());
+    const control = el("draft-file");
+    const file = control.files[0];
+    control.value = "";
+    let comparison;
+    if (file) {
+      if (!file.size || file.size > 2048) throw new Error("Choose a comparison file up to 2 KiB.");
+      let data;
+      try {
+        data = JSON.parse(await file.text());
+      } catch {
+        throw new Error("Choose a readable JSON comparison file from Nexus.");
+      }
+      comparison = readComparison(data);
+    }
+    const bundle = await task();
+    if (comparison) matchDraft(bundle.evaluation, comparison);
+    presentProof(bundle, comparison);
   } catch (error) {
     status("proof-status", displayError(error), "bad");
   } finally {
@@ -203,6 +226,11 @@ async function getReceipt() {
   if (!receipt) throw new Error("Testnet configuration is unavailable. Reload the workspace to try again.");
   return receipt;
 }
+
+el("draft-file").addEventListener("change", () => {
+  clearProof();
+  status("proof-status", "Run the proof check with your selected inputs.");
+});
 
 el("run-sample").addEventListener("click", sample);
 for (const link of document.querySelectorAll("[data-run-sample]")) {
@@ -619,7 +647,7 @@ el("privacy-clear").addEventListener("click", () => {
   clearProof();
   generateForm.reset();
   importForm.reset();
-  clearFacts("proof-facts");
+  el("draft-file").value = "";
   clearFacts("transaction-facts");
   status("proof-status", "Local proof output cleared.");
   artifactRequest++;
