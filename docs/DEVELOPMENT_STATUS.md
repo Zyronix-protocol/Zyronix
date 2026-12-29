@@ -1,5 +1,13 @@
 # Development status — December 29, 2026
 
+## V9 network evidence form
+
+Editing the expected subject clears the previous result and allows an immediate
+retry. Late reads cannot replace a newer check. The displayed policy result
+requires the certificate subject to match the entered address. A failed history
+lookup is reported separately. Browser regression coverage uses intercepted
+receipts and does not establish fresh Testnet evidence.
+
 ## V9 local proof comparison
 
 A four-row Nexus draft with both commitments can export a comparison file.

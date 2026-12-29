@@ -2,6 +2,8 @@
 
 ## Unreleased — V9 public product surfaces
 
+- Fixed Testnet evidence retries after an invalid address and cleared stale policy results on subject edits. Historical transaction lookup failures now have their own message.
+
 - Added authenticated Nexus membership management, owner audit history and SQLite migration 005 for project evaluation drafts. Drafts pin the selected model and benchmark versions and reject stale, archived or duplicate inputs.
 
 

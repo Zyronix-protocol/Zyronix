@@ -64,6 +64,19 @@ async function transaction(hash) {
   return body.result;
 }
 
+// A subject edit invalidates the whole read, even if the same address is retyped.
+let revision = 0;
+account.addEventListener("input", () => {
+  revision++;
+  account.setCustomValidity("");
+  run.disabled = false;
+  for (const panel of [facts, txStatus]) {
+    panel.hidden = true;
+    panel.replaceChildren();
+  }
+  report("Check the entered subject to read its current Testnet policy.");
+});
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const subject = account.value.trim();
@@ -73,12 +86,14 @@ form.addEventListener("submit", async (event) => {
     return;
   }
   account.setCustomValidity("");
+  const check = ++revision;
   run.disabled = true;
   facts.hidden = true;
   txStatus.hidden = true;
   report("Checking the exact Testnet, pinned issuer code, certificate and policy…");
   try {
     const receipt = await readReceipt();
+    if (check !== revision) return;
     const client = new BlsClient(PIN.issuer, receipt.source);
     await client.assertIssuer(PIN.issuerWasm);
     const [latest, certificate, policy] = await Promise.all([
@@ -91,8 +106,9 @@ form.addEventListener("submit", async (event) => {
       client.profileActive(certificate.profile),
       client.blsSatisfies(receipt.policy, receipt.certificate, subject),
     ]);
+    if (check !== revision) return;
     const consistent = certificate.profile === policy.profile &&
-      certificate.subject === receipt.stored.subject && certificate.metric >= policy.minimum;
+      certificate.subject === subject && certificate.subject === receipt.stored.subject && certificate.metric >= policy.minimum;
     const authorized = allowed === true && !certificate.revoked && profileActive && consistent;
     rows(facts, [
       ["RPC network", "Stellar Testnet"],
@@ -117,13 +133,18 @@ form.addEventListener("submit", async (event) => {
       ["Revocation", receipt.transactions.revoke],
     ];
     const results = await Promise.all(entries.map(([, item]) => transaction(item.hash)));
+    if (check !== revision) return;
     rows(txStatus, entries.map(([label, item], index) => [
       label, `${results[index].status} · ledger ${results[index].ledger} · ${item.hash}`,
     ]));
   } catch (error) {
-    if (!txStatus.hidden) txStatus.textContent = "Recorded transaction status unavailable. Current authorization is not established.";
+    if (check !== revision) return;
+    if (!txStatus.hidden) {
+      txStatus.textContent = "Recorded transaction history unavailable. The live policy result above is separate.";
+      return;
+    }
     report(error instanceof Error ? `${error.message}. No authorization established.` : "Live evidence unavailable. No authorization established.", "bad");
   } finally {
-    run.disabled = false;
+    if (check === revision) run.disabled = false;
   }
 });

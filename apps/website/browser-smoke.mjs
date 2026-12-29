@@ -159,6 +159,47 @@ try {
   assert.equal((await staticPage.goto(origin + '/solutions')).ok(), true);
   await heading(staticPage, 'What you can build with evaluation proofs');
 
+  // Hold the first receipt until the user has corrected and resubmitted the form.
+  {
+    const page = await desktop.newPage();
+    await page.goto(origin + '/network/');
+    await page.evaluate(() => {
+      const original = window.fetch;
+      let first = true;
+      window.fetch = (url, options) => {
+        if (!String(url).endsWith('v86-testnet.json')) return original(url, options);
+        if (!first) return Promise.resolve(Response.json({}));
+        first = false;
+        return new Promise(resolve => {
+          window.releaseReceipt = () => resolve(new Response(null, { status: 404 }));
+        });
+      };
+    });
+    const input = page.locator('#expected-subject');
+    const button = page.getByRole('button', { name: 'Check live Testnet policy' });
+    const subject = 'GBJ4Q32WQLRZDOOF7QAOZX5HONOHEKIGA4YFRJM6AVRJQPVB3IRT2KSO';
+    await input.fill('invalid');
+    await button.click();
+    assert.equal(await input.evaluate(el => el.validity.customError), true);
+    await input.fill(subject);
+    assert.equal(await input.evaluate(el => el.checkValidity()), true);
+    await button.click();
+    await page.waitForFunction(() => typeof window.releaseReceipt === 'function');
+    await input.fill('');
+    assert.equal(await button.isEnabled(), true);
+    await input.fill(subject);
+    await button.click();
+    const status = page.locator('#live-status');
+    await status.filter({ hasText: /independently configured pins/ }).waitFor();
+    await page.evaluate(() => window.releaseReceipt());
+    assert.match(await status.innerText(), /independently configured pins/);
+    await input.fill('another subject');
+    assert.match(await status.innerText(), /Check the entered subject/);
+    assert.equal(await page.locator('#live-facts').isHidden(), true);
+    assert.equal(await page.locator('#transaction-status').isHidden(), true);
+    await page.close();
+  }
+
   for (const unavailable of [false, true]) {
     const evidencePage = await desktop.newPage();
     if (unavailable) await evidencePage.route('**/v86-testnet.json', route => route.fulfill({ status: 404 }));
