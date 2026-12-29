@@ -16,6 +16,13 @@ INPUTS = {
     "challenge_id": TOKEN,
     "declared_runtime_account": ACCOUNT,
     "description": {"type": "string", "maxLength": 240},
+    "project_id": IDENTIFIER,
+    "model_format": {"const": "bounded-binary-classifier-u8-v1"},
+    "relation": {"enum": ["ReferenceExact", "AtlasThreshold"]},
+    "row_count": {"enum": [4, 16]},
+    "commitment_hex": {"anyOf": [{"type": "string", "pattern": "^[0-9a-f]{64}$"}, NULL]},
+    "onchain_contract": {"anyOf": [{"type": "string", "pattern": "^C[A-Z2-7]{55}$"}, NULL]},
+    "onchain_profile_id": {"anyOf": [{"type": "string", "pattern": "^[0-9a-f]{64}$"}, NULL]},
     "expected_version": {"type": "integer", "minimum": 1, "maximum": 2**63 - 1},
     "owner_account": ACCOUNT,
     "name": {"type": "string", "minLength": 1, "maxLength": 100},
@@ -53,6 +60,20 @@ MODELS = {
     "Organization": fields(id=IDENTIFIER, name=STRING, created_at=INTEGER, role=ROLE),
     "Membership": fields(account=ACCOUNT, role=ROLE, revoked_at={"anyOf": [INTEGER, NULL]}),
     "Project": fields(id=IDENTIFIER, organization_id=IDENTIFIER, name=STRING, created_at=INTEGER),
+    "Model": fields(
+        id=IDENTIFIER, organization_id=IDENTIFIER, project_id=IDENTIFIER, model_id=IDENTIFIER,
+        version=INTEGER, name=STRING, description=STRING, model_format=INPUTS["model_format"],
+        commitment_hex={"anyOf": [STRING, NULL]}, onchain_contract={"anyOf": [STRING, NULL]},
+        onchain_profile_id={"anyOf": [STRING, NULL]}, changed_by=ACCOUNT, recorded_at=INTEGER,
+        archived_at={"anyOf": [INTEGER, NULL]},
+    ),
+    "Benchmark": fields(
+        id=IDENTIFIER, organization_id=IDENTIFIER, project_id=IDENTIFIER, benchmark_id=IDENTIFIER,
+        version=INTEGER, name=STRING, description=STRING, relation=INPUTS["relation"], row_count=INTEGER,
+        commitment_hex={"anyOf": [STRING, NULL]}, onchain_contract={"anyOf": [STRING, NULL]},
+        onchain_profile_id={"anyOf": [STRING, NULL]}, changed_by=ACCOUNT, recorded_at=INTEGER,
+        archived_at={"anyOf": [INTEGER, NULL]},
+    ),
     "AuditEvent": fields(
         cursor=INTEGER, actor=ACCOUNT, action=STRING, target={"anyOf": [STRING, NULL]},
         role={"anyOf": [ROLE, NULL]}, recorded_at=INTEGER,
@@ -83,6 +104,10 @@ RESULTS = {
     "projects": page("Project"),
     "new_project": ref("Project"),
     "project": ref("Project"),
+    "list_models": page("Model"), "new_model": ref("Model"), "model": ref("Model"),
+    "model_versions": page("Model"), "new_model_version": ref("Model"), "archive_model": ref("Model"),
+    "list_benchmarks": page("Benchmark"), "new_benchmark": ref("Benchmark"), "benchmark": ref("Benchmark"),
+    "benchmark_versions": page("Benchmark"), "new_benchmark_version": ref("Benchmark"), "archive_benchmark": ref("Benchmark"),
     "events": page("AuditEvent"),
     "list_agents": page("Agent"),
     "new_agent": ref("Agent"),
@@ -127,6 +152,7 @@ def describe(routes, params, cookie):
             statuses.extend([411, 413, 415])
         if route.handler in {
             "set_member", "revoke_member", "update_agent", "rotate_agent", "transfer_agent", "revoke_agent",
+            "new_model_version", "archive_model", "new_benchmark_version", "archive_benchmark",
         }:
             statuses.append(409)
         if route.handler in {"challenge", "exchange"}:

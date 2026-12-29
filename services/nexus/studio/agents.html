@@ -1,46 +1,26 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agents · Zyronix Studio</title>
-<link rel="stylesheet" href="/studio/agents.css">
-<script type="module" src="/studio/agents.js"></script>
-<header><strong>ZYRONIX <span>/ Studio</span></strong><small>Stellar Testnet</small></header>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f6f8"><meta name="referrer" content="no-referrer">
+<title>Application workspace · Zyronix</title>
+<link rel="stylesheet" href="/studio/agents.css"><script type="module" src="/studio/agents.js"></script>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="/" aria-label="Zyronix home"><img src="/zyronix.webp" width="36" height="36" alt="">Zyronix</a><nav aria-label="Workspace"><a href="/" >Public website</a><a href="/studio/agents" aria-current="page">Application workspace</a></nav><span class="network"><span aria-hidden="true"></span>Stellar Testnet · experimental</span></header>
+<div class="layout"><aside class="sidebar" aria-label="Workspace navigation"><strong>Workspace</strong><small>Experimental · Testnet</small><a href="#organization">Organization</a><a href="#resources">Models &amp; benchmarks</a><a href="#agents">AI agent records</a><div class="sidebar-note">Nexus session · same-origin</div></aside>
 <main>
-<h1>Agent registry</h1>
-<p>Manage your organization’s records. A declared runtime key grants no Stellar permissions.</p>
-<p id="notice" role="status" aria-live="polite" tabindex="-1"></p>
-<section id="login" hidden>
-<h2>Sign in to Nexus</h2>
-<form id="challenge">
-<label>Stellar public key<input name="account" pattern="G[A-Z2-7]{55}" required maxlength="56" autocomplete="off"></label>
-<button>Request challenge</button>
-</form>
-<form id="exchange" hidden>
-<p>Check the origin and public key. Use a Stellar SEP-53 message signer to sign the exact UTF-8 message, without a trailing newline. Never enter a secret key here.</p>
-<pre id="message"></pre>
-<label>Signature in Base64<input name="signature" required maxlength="88" autocomplete="off"></label>
-<button>Verify signature</button>
-</form>
-</section>
+<h1>Application workspace</h1><p class="lede">Manage tenant-scoped organization, project, supported model, benchmark and agent metadata. Private model files, benchmark rows, salts and witnesses stay on your device.</p>
+<p id="notice" class="notice" role="status" aria-live="polite" tabindex="-1"></p>
+<section id="login" class="panel" hidden><h2>Sign in to Nexus</h2><p>SEP-53 proves application key possession. It does not provide ledger-verified SEP-10/SEP-45 authorization. Never enter a secret key or seed here.</p><form id="challenge"><label>Stellar public key<input name="account" pattern="G[A-Z2-7]{55}" required maxlength="56" autocomplete="off" spellcheck="false"></label><button>Request sign-in challenge</button></form><form id="exchange" hidden><p>Check the origin and public key. Sign the exact UTF-8 message with a SEP-53 message signer, without a trailing newline.</p><pre id="message" tabindex="0" aria-label="Exact sign-in message"></pre><label>Signature in Base64<input name="signature" required maxlength="88" autocomplete="off" spellcheck="false"></label><button>Verify signature</button></form></section>
 <div id="workspace" hidden>
-<div class="bar"><code id="account"></code><button id="logout" class="quiet">Sign out</button></div>
-<section>
-<h2>Organization</h2>
-<label>Current membership<select id="org"></select></label>
-<form id="newOrg"><label>New organization<input name="title" maxlength="100" required></label><button>Create organization</button></form>
-</section>
-<div id="registry" hidden>
-<div class="bar"><h2>Agents</h2><button id="reload" class="quiet">Refresh</button></div>
-<section id="editor" hidden>
-<form id="register">
-<label>Agent name<input name="title" maxlength="100" required></label>
-<label>Description (optional)<input name="description" maxlength="240"></label>
-<label>Declared runtime public key<input name="runtime" pattern="G[A-Z2-7]{55}" maxlength="56" required></label>
-<button>Register agent</button>
-</form>
-</section>
-<div id="records"></div>
-</div>
-</div>
-</main></html>
+<div class="account-bar"><span>Signed in as <code id="account"></code></span><button id="logout" class="quiet">Sign out</button></div>
+<section id="organization" class="panel"><div class="section-head"><div><p class="eyebrow">TENANT CONTEXT</p><h2>Organization and project</h2></div></div><div class="form-grid"><label>Organization membership<select id="org"></select></label><label>Current project<select id="project"></select></label></div><div class="form-grid"><form id="newOrg"><label>New organization<input name="title" maxlength="100" required></label><button>Create organization</button></form><form id="newProject"><label>New project<input name="title" maxlength="100" required></label><button>Create project</button></form></div></section>
+<section id="resources" class="resource-section"><div class="section-head"><div><p class="eyebrow">SUPPORTED RECORDS</p><h2>Models and benchmarks</h2><p>Application records do not automatically register or admit commitments on Stellar.</p></div><button id="reload" class="quiet">Refresh records</button></div>
+<div id="resource-editor" class="resource-forms" hidden><form id="model-create" class="panel form-stack"><h3>Register model metadata</h3><p>Supported format: bounded binary classifier, two unsigned 8-bit features.</p><label>Name<input name="name" maxlength="100" required></label><label>Description (optional)<input name="description" maxlength="240"></label><label>Public model commitment (64 lowercase hex)<input name="commitment_hex" pattern="[0-9a-f]{64}" maxlength="64" autocomplete="off" spellcheck="false"></label><fieldset><legend>Optional on-chain profile reference</legend><p>This reference is not verified admission evidence.</p><label>Contract address<input name="onchain_contract" maxlength="56" autocomplete="off" spellcheck="false"></label><label>Profile ID<input name="onchain_profile_id" pattern="[0-9a-f]{64}" maxlength="64" autocomplete="off" spellcheck="false"></label></fieldset><button>Create model record</button></form>
+<form id="benchmark-create" class="panel form-stack"><h3>Register benchmark metadata</h3><label>Name<input name="name" maxlength="100" required></label><label>Description (optional)<input name="description" maxlength="240"></label><label>Supported relation<select name="relation"><option value="ReferenceExact">ReferenceExact · 4 rows</option><option value="AtlasThreshold">AtlasThreshold · 16 rows</option></select></label><label>Committed row count<input name="row_count" type="number" value="4" readonly></label><label>Public benchmark commitment (64 lowercase hex)<input name="commitment_hex" pattern="[0-9a-f]{64}" maxlength="64" autocomplete="off" spellcheck="false"></label><fieldset><legend>Optional on-chain profile reference</legend><p>This reference is not verified admission evidence.</p><label>Contract address<input name="onchain_contract" maxlength="56" autocomplete="off" spellcheck="false"></label><label>Profile ID<input name="onchain_profile_id" pattern="[0-9a-f]{64}" maxlength="64" autocomplete="off" spellcheck="false"></label></fieldset><button>Create benchmark record</button></form></div>
+<div class="records-grid"><section class="record-list"><h3>Model versions</h3><div id="models"></div></section><section class="record-list"><h3>Benchmark versions</h3><div id="benchmarks"></div></section></div></section>
+<section id="agents" class="resource-section"><div class="section-head"><div><p class="eyebrow">DECLARED IDENTITY</p><h2>AI agent records</h2><p>A declared runtime account is application metadata and grants no Stellar permission.</p></div></div><section id="editor" class="panel" hidden><form id="register" class="form-grid"><label>Agent name<input name="title" maxlength="100" required></label><label>Description (optional)<input name="description" maxlength="240"></label><label>Declared runtime public key<input name="runtime" pattern="G[A-Z2-7]{55}" maxlength="56" required autocomplete="off"></label><button>Register agent</button></form></section><div id="records" class="records-grid"></div></section>
+</div></main></div>
+<footer class="footer"><span>Private Intelligence. Public Proof. · Application data stays separate from Stellar authority.</span><a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/SECURITY.md">Security reporting</a></footer>
+</body></html>

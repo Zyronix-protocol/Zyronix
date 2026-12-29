@@ -5,7 +5,7 @@
 The product has four user-facing surfaces over existing protocol components:
 
 - **Public website:** static explanations and maturity disclosures in `apps/website`; the routes are Home, How it works, Stellar, Soroban, Solutions, Privacy, Network evidence and Developers.
-- **Application workspace:** the same static frontend includes browser-local proof tools and real RPC/contract workflows. It is not currently an authenticated, hosted Nexus-backed organization workspace.
+- **Application workspace:** the static frontend includes browser-local proof tools and real RPC/contract workflows. Local Nexus adds same-origin authenticated organization/project records, agent metadata, and versioned tenant-scoped model and benchmark metadata. It is not a hosted Nexus-backed workspace; evaluation execution and durable proof/certificate workflow are not implemented here.
 - **Public explorer:** `explorer/` provides public evidence discovery and direct reads. Indexed history remains non-authoritative.
 - **Developer portal:** the website points to the versioned repository SDK, CLI, Connect and MCP docs and conformance tests.
 

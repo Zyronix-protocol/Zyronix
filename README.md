@@ -14,7 +14,7 @@
 
 ## Product entry points
 
-The public product surfaces are available in the website build: [Home](apps/website/index.html), [How it works](apps/website/protocol/), [Stellar](apps/website/stellar/), [Soroban](apps/website/soroban/), [Solutions](apps/website/solutions/), [Privacy](apps/website/privacy/), [Network evidence](apps/website/network/) and [Developers](apps/website/developers/). The [workspace](apps/website/index.html#dashboard) retains real local proof, certificate and Testnet read workflows. Nexus is not a public persistent hosted service; durable model, benchmark and evaluation workflows remain incomplete. See the [V9 implementation matrix](docs/development/V9-AUDIT.md).
+The public product surfaces are available in the website build: [Home](apps/website/index.html), [How it works](apps/website/protocol/), [Stellar](apps/website/stellar/), [Soroban](apps/website/soroban/), [Solutions](apps/website/solutions/), [Privacy](apps/website/privacy/), [Network evidence](apps/website/network/) and [Developers](apps/website/developers/). The [workspace](apps/website/index.html#dashboard) retains real local proof, certificate and Testnet read workflows. Local Nexus now supports tenant-scoped organization/project model and benchmark metadata with immutable versions; it does not store private inputs, run evaluations or certify records. Nexus is not a public persistent hosted service. See the [V9 implementation matrix](docs/development/V9-AUDIT.md).
 
 ## What is Zyronix?
 

@@ -1,7 +1,14 @@
 # Nexus application API v1
 
 Nexus is the local Zyronix service for signed application login, organizations,
-memberships, projects and versioned agent metadata. It keeps its own SQLite database. The history indexer
+memberships, projects, versioned agent metadata, and tenant-scoped versioned
+model and benchmark metadata. It keeps its own SQLite database. Model format
+support is limited to the bounded two-feature unsigned-byte binary classifier;
+benchmarks support `ReferenceExact` (four rows) and `AtlasThreshold` (sixteen
+rows). The service stores commitments and optional on-chain profile references
+as supplied metadata, not as admission or verification evidence. Private model
+files, benchmark rows, salts and witnesses are not accepted. Evaluation records
+and their proof/certification lifecycle are not yet implemented in Nexus. The history indexer
 continues to serve chain observations independently. Application membership,
 a session or a project identifier confers no permission on Stellar.
 

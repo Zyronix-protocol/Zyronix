@@ -409,6 +409,83 @@ class NexusTest(unittest.TestCase):
             "agent.created", "agent.key_rotated", "agent.owner_transferred", "agent.revoked",
         ])
 
+    def test_model_and_benchmark_versions_are_tenant_scoped_and_relation_bounded(self):
+        owner_key, outsider_key, viewer_key = self.keys(), self.keys(), self.keys()
+        owner, outsider, viewer = self.login(owner_key), self.login(outsider_key), self.login(viewer_key)
+        org = self.create_org(owner, "Evaluation lab")
+        other_org = self.create_org(outsider, "Other lab")
+        project_path = org + "/projects"
+        status, project = self.authorized(owner, "POST", project_path, {"name": "Classifier"})
+        self.assertEqual(status, 201)
+        other_status, other_project = self.authorized(
+            outsider, "POST", other_org + "/projects", {"name": "Other classifier"}
+        )
+        self.assertEqual(other_status, 201)
+
+        model_path = org + "/models"
+        model_body = {
+            "project_id": project["id"], "name": "Baseline", "description": "Bounded local model",
+            "model_format": "bounded-binary-classifier-u8-v1", "commitment_hex": "a" * 64,
+            "onchain_contract": None, "onchain_profile_id": None,
+        }
+        code, model = self.authorized(owner, "POST", model_path, model_body)
+        self.assertEqual(code, 201, model)
+        self.assertEqual((model["version"], model["model_format"], model["commitment_hex"]),
+                         (1, "bounded-binary-classifier-u8-v1", "a" * 64))
+        self.assertIsNone(model["archived_at"])
+        model_item = model_path + "/" + model["id"]
+        update = {k: v for k, v in model_body.items() if k != "project_id"}
+        update.update({"expected_version": 1, "name": "Baseline v2", "commitment_hex": "b" * 64})
+        code, v2 = self.authorized(owner, "POST", model_item + "/versions", update)
+        self.assertEqual(code, 201, v2)
+        self.assertEqual((v2["version"], v2["commitment_hex"]), (2, "b" * 64))
+        self.assertEqual([x["version"] for x in self.authorized(owner, "GET", model_item + "/versions")[1]["items"]], [1, 2])
+        self.assertEqual(self.authorized(owner, "POST", model_item + "/versions", update)[0], 409)
+        self.assertEqual(self.authorized(outsider, "GET", model_path)[0], 404)
+        self.assertEqual(self.authorized(outsider, "GET", model_item)[0], 404)
+        self.assertEqual(self.authorized(owner, "POST", model_path, {**model_body, "project_id": other_project["id"]})[0], 404)
+        self.assertEqual(self.authorized(owner, "POST", model_path, {**model_body, "witness": "private"})[0], 400)
+        self.assertEqual(self.authorized(owner, "POST", model_path, {**model_body, "commitment_hex": "not-hex"})[0], 400)
+        self.assertEqual(self.authorized(owner, "POST", model_path, {**model_body, "model_format": "onnx-arbitrary"})[0], 400)
+
+        member = org + "/members/" + viewer_key.public_key
+        self.assertEqual(self.authorized(owner, "PUT", member, {"role": "viewer"})[0], 200)
+        self.assertEqual(self.authorized(viewer, "GET", model_path)[1]["items"][0]["id"], model["id"])
+        self.assertEqual(self.authorized(viewer, "POST", model_path, model_body)[0], 403)
+
+        benchmark_path = org + "/benchmarks"
+        benchmark_body = {
+            "project_id": project["id"], "name": "Holdout 16", "description": "Governed synthetic set",
+            "relation": "AtlasThreshold", "row_count": 16, "commitment_hex": "c" * 64,
+            "onchain_contract": None, "onchain_profile_id": None,
+        }
+        code, benchmark = self.authorized(owner, "POST", benchmark_path, benchmark_body)
+        self.assertEqual(code, 201, benchmark)
+        self.assertEqual((benchmark["relation"], benchmark["row_count"]), ("AtlasThreshold", 16))
+        benchmark_item = benchmark_path + "/" + benchmark["id"]
+        self.assertEqual(self.authorized(owner, "POST", benchmark_path,
+                                         {**benchmark_body, "row_count": 4})[0], 400)
+        self.assertEqual(self.authorized(owner, "POST", benchmark_path,
+                                         {**benchmark_body, "relation": "VeilAnything"})[0], 400)
+        version = {k: v for k, v in benchmark_body.items() if k != "project_id"}
+        version.update({"expected_version": 1, "name": "Holdout v2", "commitment_hex": "d" * 64})
+        code, benchmark_v2 = self.authorized(owner, "POST", benchmark_item + "/versions", version)
+        self.assertEqual((code, benchmark_v2["version"]), (201, 2))
+        self.assertEqual(self.authorized(outsider, "GET", benchmark_item)[0], 404)
+        self.assertEqual(self.authorized(owner, "POST", model_item + "/archive", {})[0], 200)
+        self.assertEqual(self.authorized(owner, "POST", model_item + "/versions", update)[0], 409)
+        code, archived = self.authorized(owner, "POST", benchmark_item + "/archive", {})
+        self.assertEqual((code, archived["archived_at"]), (200, self.now))
+        self.assertEqual(self.authorized(owner, "POST", benchmark_item + "/archive", {})[0], 409)
+        events = self.authorized(owner, "GET", org + "/audit")[1]["items"]
+        self.assertIn("model.created", [event["action"] for event in events])
+        self.assertIn("benchmark.version_created", [event["action"] for event in events])
+
+        _, spec, _ = self.request("GET", "/v1/openapi.json")
+        operation = spec["paths"]["/v1/organizations/{org}/models"]["post"]
+        self.assertEqual(operation["operationId"], "new_model")
+        self.assertFalse(spec["components"]["schemas"]["Model"]["additionalProperties"])
+
     def test_concurrent_agent_version_update_preserves_history(self):
         key = self.keys()
         owner = self.login(key)
@@ -448,7 +525,7 @@ class NexusTest(unittest.TestCase):
             self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 1)
         migrated = Nexus(legacy, self.origin)
         with migrated.store.transaction() as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 4)
             self.assertEqual(db.execute("SELECT auth_epoch FROM deployment WHERE singleton = 1").fetchone()[0], 1)
             self.assertEqual(db.execute("SELECT name FROM projects").fetchone()[0], "Legacy Project")
             self.assertEqual(db.execute("SELECT account FROM memberships").fetchone()[0], key.public_key)
