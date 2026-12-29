@@ -5,6 +5,8 @@ let generation = 0;
 
 function clearContext() {
   el('draft').hidden = true;
+  el('project-overview').hidden = true;
+  for (const id of ['metric-models', 'metric-benchmarks', 'metric-drafts', 'metric-ready']) el(id).textContent = '';
   for (const id of ['draft-model', 'draft-benchmark', 'drafts', 'draft-help']) el(id).replaceChildren();
   membership = null;
   for (const id of ['records', 'models', 'benchmarks', 'members', 'events']) el(id).replaceChildren();
@@ -199,7 +201,13 @@ async function refresh() {
   ]);
   const selectedModels = models.filter(item => item.project_id === projectId);
   const selectedBenchmarks = benchmarks.filter(item => item.project_id === projectId);
-  showDrafts(selectedModels, selectedBenchmarks, evaluations.filter(item => item.project_id === projectId), roleCanWrite);
+  const selectedDrafts = evaluations.filter(item => item.project_id === projectId);
+  el('metric-models').textContent = selectedModels.filter(item => item.archived_at === null).length;
+  el('metric-benchmarks').textContent = selectedBenchmarks.filter(item => item.archived_at === null).length;
+  el('metric-drafts').textContent = selectedDrafts.length;
+  el('metric-ready').textContent = selectedDrafts.filter(item => item.model_commitment && item.benchmark_commitment).length;
+  el('project-overview').hidden = false;
+  showDrafts(selectedModels, selectedBenchmarks, selectedDrafts, roleCanWrite);
   if (!selectedModels.length) el('models').textContent = 'No model records in this project.';
   for (const item of selectedModels) renderResource(item, 'model', path);
   if (!selectedBenchmarks.length) el('benchmarks').textContent = 'No benchmark records in this project.';
@@ -241,8 +249,10 @@ function showDrafts(models, benchmarks, drafts, canWrite) {
       card.append(commitment);
     }
     const help = document.createElement('p');
-    if (draft.relation !== 'ReferenceExact' || draft.row_count !== 4) {
-      help.textContent = 'Use the native 16-row workflow for this relation. The four-row Proof Studio cannot check this draft.';
+    const atlas = draft.relation === 'AtlasThreshold' && draft.row_count === 16;
+    const reference = draft.relation === 'ReferenceExact' && draft.row_count === 4;
+    if (!atlas && !reference) {
+      help.textContent = 'Unsupported evaluation relation.';
     } else if (!draft.model_commitment || !draft.benchmark_commitment) {
       help.textContent = 'To compare with a proof, save both commitments in new input versions and create a new draft.';
     } else {
@@ -263,7 +273,9 @@ function showDrafts(models, benchmarks, drafts, canWrite) {
         setTimeout(() => URL.revokeObjectURL(link.href), 5000);
       };
       card.append(download);
-      help.textContent = 'Open Proof Studio and attach this file before generating or importing a proof. It includes the draft ID, relation and both public commitments.';
+      help.textContent = atlas
+        ? 'Use the native Atlas16 prover to generate a public vector. In Core V2, compare it with this file before reviewing certification. This comparison cannot grant Stellar authorization.'
+        : 'Open Proof Studio and attach this file before generating or importing a proof. It includes the draft ID, relation and both public commitments.';
     }
     card.append(help);
     el('drafts').append(card);

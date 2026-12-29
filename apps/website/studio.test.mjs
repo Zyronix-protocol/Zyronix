@@ -32,6 +32,11 @@ test("browser WASM creates real proofs, verifies them and rejects changed scores
     {format: "unrecognized"}, {witness: "sensitive"}]) {
     assert.throws(() => readComparison({ ...review, ...extra }));
   }
+  const atlas = { ...review, relation: "AtlasThreshold" };
+  assert.throws(() => readComparison(atlas));
+  matchDraft(evaluation, readComparison(atlas, "AtlasThreshold"));
+  assert.throws(() => readComparison(review, "AtlasThreshold"));
+  assert.throws(() => readComparison(atlas, "unknown"));
   assert.equal(evaluation.score, 4);
   assert.deepEqual(callProver(engine, { operation: "verify", evaluation, key }), { valid: true });
   assert.deepEqual(callProver(engine, {

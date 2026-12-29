@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Keypair, Networks } from '@stellar/stellar-sdk';
@@ -473,14 +473,31 @@ async function privacyClearing() {
   await page.goto(origin + '/#core-v2');
   await page.getByRole('button', { name: 'Inspect public sample locally' }).click();
   await says(page, 'bls-proof-status', /Encoding checks passed/);
+  const vector = JSON.parse(await readFile('tools/verify/fixtures/bls-v10-testnet/vector.json', 'utf8'));
+  const comparison = {format: 'nexus-commitments-v1', draft_id: 'a'.repeat(32), relation: 'AtlasThreshold',
+    model_commitment: vector.evaluation.model_commitment, benchmark_commitment: vector.evaluation.benchmark_commitment};
+  const form = page.locator('#bls-draft-form');
+  await form.locator('[name=comparison]').setInputFiles(jsonFile('draft.json', comparison));
+  await form.locator('[name=vector]').setInputFiles(jsonFile('vector.json', vector));
+  await form.getByRole('button', { name: 'Compare draft locally' }).click();
+  await says(page, 'bls-draft-status', /Both supplied commitments match/);
+  assert.equal(await page.locator('#bls-draft-facts').isVisible(), true);
+  await form.locator('[name=comparison]').setInputFiles(jsonFile('changed.json', {...comparison, model_commitment: '0'.repeat(64)}));
+  assert.equal(await page.locator('#bls-draft-facts').isHidden(), true);
+  await form.getByRole('button', { name: 'Compare draft locally' }).click();
+  await says(page, 'bls-draft-status', /commitments differ/, 'bad');
+  assert.equal(await page.locator('#bls-draft-facts').isHidden(), true);
+  await form.locator('[name=comparison]').setInputFiles(jsonFile('draft.json', comparison));
+  await form.getByRole('button', { name: 'Compare draft locally' }).click();
+  await says(page, 'bls-draft-status', /Both supplied commitments match/);
   await page.locator('#bls-policy-form [name=subject]').fill(wallet.address);
-  assert.equal(await files(), 3);
+  assert.equal(await files(), 5);
 
   await clear();
   await says(page, 'privacy-status', /controls cleared/);
   assert.equal(await files(), 0);
   for (const id of ['proof-output', 'proof-facts', 'transaction-review', 'transaction-facts', 'transaction-link',
-    'account-facts', 'artifact-facts', 'bls-proof-facts', 'bls-policy-facts']) {
+    'account-facts', 'artifact-facts', 'bls-proof-facts', 'bls-policy-facts', 'bls-draft-facts']) {
     assert.equal(await page.locator('#' + id).evaluate(node => Boolean(node.closest('[hidden]:not(section)'))), true, id);
   }
   for (const id of ['proof-facts', 'transaction-facts', 'account-facts', 'artifact-facts', 'bls-proof-facts']) {

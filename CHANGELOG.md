@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — V10 evaluation workflow
+
+- Added project-scoped live Nexus record counts and Atlas16 draft comparison export and local Core V2 public-vector inspection. These checks establish no on-chain authority.
+
 ## Unreleased — V9 public product surfaces
 
 - Fixed Testnet evidence retries after an invalid address and cleared stale policy results on subject edits. Historical transaction lookup failures now have their own message.

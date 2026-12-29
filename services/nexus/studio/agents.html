@@ -8,7 +8,7 @@
 </head>
 <body>
 <header class="topbar"><a class="brand" href="/" aria-label="Zyronix home"><img src="/zyronix.webp" width="36" height="36" alt="">Zyronix</a><nav aria-label="Workspace"><a href="/" >Public website</a><a href="/studio/agents" aria-current="page">Application workspace</a></nav><span class="network"><span aria-hidden="true"></span>Stellar Testnet · experimental</span></header>
-<div class="layout"><aside class="sidebar" aria-label="Workspace navigation"><strong>Workspace</strong><small>Experimental · Testnet</small><a href="#organization">Organization</a><a id="access-link" href="#access" hidden>Members and audit</a><a href="#resources">Models &amp; benchmarks</a><a href="#evaluations">Evaluations</a><a href="#agents">AI agent records</a><div class="sidebar-note">Nexus session · same-origin</div></aside>
+<div class="layout"><aside class="sidebar" aria-label="Workspace navigation"><strong>Workspace</strong><small>Experimental · Testnet</small><a href="#organization">Organization</a><a id="access-link" href="#access" hidden>Members and audit</a><a href="#project-overview">Project overview</a><a href="#resources">Models &amp; benchmarks</a><a href="#evaluations">Evaluations</a><a href="#agents">AI agent records</a><div class="sidebar-note">Nexus session · same-origin</div></aside>
 <main>
 <h1>Application workspace</h1><p class="lede">Manage tenant-scoped organization, project, supported model, benchmark and agent metadata. Private model files, benchmark rows, salts and witnesses stay on your device.</p>
 <p id="notice" class="notice" role="status" aria-live="polite" tabindex="-1"></p>
@@ -16,6 +16,10 @@
 <div id="workspace" hidden>
 <div class="account-bar"><span>Signed in as <code id="account"></code></span><button id="logout" class="quiet">Sign out</button></div>
 <section id="organization" class="panel"><div class="section-head"><div><p class="eyebrow">TENANT CONTEXT</p><h2>Organization and project</h2></div></div><div class="form-grid"><label>Organization membership<select id="org"></select></label><label>Current project<select id="project"></select></label></div><div class="form-grid"><form id="newOrg"><label>New organization<input name="title" maxlength="100" required></label><button>Create organization</button></form><form id="newProject"><label>New project<input name="title" maxlength="100" required></label><button>Create project</button></form></div></section>
+<section id="project-overview" class="panel" hidden>
+  <h2>Project overview</h2><p>Counts are loaded from the selected project in the authenticated Nexus session. Certificates and verified proofs are not counted here.</p>
+  <dl class="project-metrics"><div><dt>Active models</dt><dd id="metric-models"></dd></div><div><dt>Active benchmarks</dt><dd id="metric-benchmarks"></dd></div><div><dt>Evaluation drafts</dt><dd id="metric-drafts"></dd></div><div><dt>Drafts with both commitments</dt><dd id="metric-ready"></dd></div></dl>
+</section>
 <section id="access" class="panel" hidden>
   <h2>Members and audit</h2>
   <p>Viewers can inspect records. Editors can create projects and change records. Only the owner can manage access.</p>

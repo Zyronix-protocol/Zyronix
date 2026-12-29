@@ -7,7 +7,7 @@ support is limited to the bounded two-feature unsigned-byte binary classifier;
 benchmarks support `ReferenceExact` (four rows) and `AtlasThreshold` (sixteen
 rows). The service stores commitments and optional on-chain profile references
 as supplied metadata, not as admission or verification evidence. Private model
-files, benchmark rows, salts and witnesses are not accepted. Nexus stores version-pinned drafts. Proof Studio performs local proof checks with an optional draft comparison file. The history indexer
+files, benchmark rows, salts and witnesses are not accepted. Nexus stores version-pinned drafts. Proof Studio performs local four-row proof checks with an optional draft comparison file. Atlas16 drafts with both commitments can export the same comparison format for the Core V2 local public-vector inspection panel. The panel checks encoding and both commitments against the explicitly expected BLS12-381 threshold relation, without verifying pairing validity or claiming certification. The project overview counts active model and benchmark records and version-pinned drafts using the authenticated, paginated Nexus responses; it does not count on-chain certificates. The history indexer
 continues to serve chain observations independently. Application membership,
 a session or a project identifier confers no permission on Stellar.
 

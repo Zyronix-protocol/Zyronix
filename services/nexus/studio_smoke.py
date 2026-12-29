@@ -58,20 +58,49 @@ def exercise(browser, origin, width):
         "format": "nexus-commitments-v1", "draft_id": page.inner_text('#drafts code'),
         "relation": "ReferenceExact", "model_commitment": "a" * 64, "benchmark_commitment": "b" * 64,
     }
+    expect(page.locator('#metric-models')).to_have_text('1')
+    expect(page.locator('#metric-benchmarks')).to_have_text('1')
+    expect(page.locator('#metric-drafts')).to_have_text('1')
+    expect(page.locator('#metric-ready')).to_have_text('1')
     page.click('#draft button')
     expect(page.locator('#notice')).to_contain_text('already has an evaluation')
-    model_card = page.locator('#models .resource-card')
+    # Use the real V10 public proof's commitments for a distinct version-pinned draft.
+    vector = json.loads(Path("tools/verify/fixtures/bls-v10-testnet/vector.json").read_text())
+    evaluation = vector["evaluation"]
+    page.fill('#model-create [name=name]', 'Atlas model')
+    page.fill('#model-create [name=commitment_hex]', evaluation["model_commitment"])
+    page.click('#model-create button')
+    expect(page.locator('#metric-models')).to_have_text('2')
+    page.fill('#benchmark-create [name=name]', 'Atlas benchmark')
+    page.select_option('#benchmark-create [name=relation]', 'AtlasThreshold')
+    page.fill('#benchmark-create [name=commitment_hex]', evaluation['benchmark_commitment'])
+    page.click('#benchmark-create button')
+    expect(page.locator('#metric-benchmarks')).to_have_text('2')
+    page.locator('#draft-model').select_option(label=page.locator('#draft-model option').filter(has_text='Atlas model').inner_text())
+    page.locator('#draft-benchmark').select_option(label=page.locator('#draft-benchmark option').filter(has_text='Atlas benchmark').inner_text())
+    page.click('#draft button')
+    expect(page.locator('#metric-drafts')).to_have_text('2')
+    expect(page.locator('#metric-ready')).to_have_text('2')
+    atlas = page.locator('#drafts article').filter(has_text='AtlasThreshold')
+    with page.expect_download() as download:
+        atlas.locator('button').click()
+    assert json.loads(download.value.path().read_text()) == {
+        "format": "nexus-commitments-v1", "draft_id": atlas.locator('code').inner_text(),
+        "relation": "AtlasThreshold", "model_commitment": evaluation["model_commitment"], "benchmark_commitment": evaluation["benchmark_commitment"],
+    }
+    model_card = page.locator('#models .resource-card').filter(has_text='Synthetic model')
     model_card.get_by_text('View versions').click()
     expect(model_card.locator('.version-history li')).to_have_count(1)
     model_card.locator('details summary').click()
     model_card.locator('details [name=name]').fill('Revised model')
     model_card.get_by_text('Save next version').click()
-    expect(page.locator('#models .resource-card')).to_contain_text('Version 2')
+    expect(page.locator('#models .resource-card').filter(has_text='Revised model')).to_contain_text('Version 2')
     page.on('dialog', lambda dialog: dialog.accept())
-    page.get_by_text('Archive model', exact=True).click()
-    expect(page.locator('#models .resource-card')).to_contain_text('Archived')
-    expect(page.locator('#draft')).to_be_hidden()
-    expect(page.locator('#drafts article')).to_contain_text('Synthetic model · v1')
+    page.locator('#models .resource-card').filter(has_text='Revised model').get_by_text('Archive model', exact=True).click()
+    expect(page.locator('#models .resource-card').filter(has_text='Revised model')).to_contain_text('Archived')
+    expect(page.locator('#draft')).to_be_visible()
+    expect(page.locator('#drafts article').filter(has_text='ReferenceExact')).to_contain_text('Synthetic model · v1')
+    expect(page.locator('#metric-models')).to_have_text('1')
     page.fill('#register [name=title]', 'Atlas <b>reviewer</b>')
     page.fill('[name=runtime]', Keypair.random().public_key)
     page.click('#register button')
@@ -142,6 +171,7 @@ def exercise(browser, origin, width):
     expect(page.locator('#records article')).to_have_count(0)
     expect(member).to_have_count(0)
     expect(page.locator('#drafts article')).to_have_count(0)
+    expect(page.locator('#project-overview')).to_be_hidden()
     expect(page.locator('#events li')).to_have_count(0)
     expect(page.locator('#grant [name=member]')).to_have_value('')
     page.select_option('#org', first)

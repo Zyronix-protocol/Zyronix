@@ -714,6 +714,44 @@ async function checkBlsProof(live){
 }
 el("bls-inspect").addEventListener("click",()=>void checkBlsProof(false));
 el("bls-verify").addEventListener("click",()=>void checkBlsProof(true));
+// This path only inspects a public vector against the locally supplied draft.
+const blsDraftForm = el("bls-draft-form");
+let blsDraftRequest = 0;
+function clearBlsDraft(message) {
+  blsDraftRequest++;
+  clearFacts("bls-draft-facts");
+  status("bls-draft-status", message);
+}
+blsDraftForm.addEventListener("change", () => clearBlsDraft("Compare the selected files to check both commitments."));
+blsDraftForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  clearBlsDraft("Inspecting public files locally…");
+  const request = blsDraftRequest;
+  try {
+    const comparisonFile = blsDraftForm.elements.comparison.files[0];
+    const vectorFile = blsDraftForm.elements.vector.files[0];
+    if (!comparisonFile?.size || comparisonFile.size > 2048 || !vectorFile?.size || vectorFile.size > DOCUMENT_LIMIT) {
+      throw new Error("Choose a comparison file up to 2 KiB and a public vector up to 128 KiB.");
+    }
+    const [comparisonJson, vectorJson] = await Promise.all([comparisonFile.text(), vectorFile.text()]);
+    const draft = readComparison(JSON.parse(comparisonJson), "AtlasThreshold");
+    const vector = JSON.parse(vectorJson);
+    const checked = inspectPublicProof(vector, BLS_EXPECTED);
+    matchDraft(vector.evaluation, draft);
+    if (request !== blsDraftRequest) return;
+    renderFacts("bls-draft-facts", [["Draft ID from file", draft.id],
+      ["Relation", checked.relation], ["Model commitment", draft.model],
+      ["Benchmark commitment", draft.benchmark], ["Public threshold", vector.evaluation.minimum_correct + " / 16"],
+      ["Scope", "Encoding and commitment comparison only"]]);
+    status("bls-draft-status", "Both supplied commitments match. Proof validity and certification are not established.");
+  } catch (error) {
+    if (request === blsDraftRequest) status("bls-draft-status", displayError(error), "bad");
+  }
+});
+el("privacy-clear").addEventListener("click", () => {
+  blsDraftForm.reset();
+  clearBlsDraft("Local draft comparison cleared.");
+});
 const blsForm=el("bls-policy-form");let blsPolicyRequest=0;
 blsForm.addEventListener("submit",async event=>{
   event.preventDefault();const request=++blsPolicyRequest;

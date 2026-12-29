@@ -1,5 +1,36 @@
 # Development status — December 29, 2026
 
+## V10 initial evaluation workflow
+
+A fresh synthetic Atlas16 BLS12-381 run on Stellar Testnet from clean source
+`f0f325c77862e82810c1357768a0f5f20e888dfe` produced the
+[public receipt](deployments/v10-testnet.json) and
+[public proof vector](../tools/verify/fixtures/bls-v10-testnet/vector.json).
+The certification succeeded at ledger 6508751, consumer submission at
+6508758, and revocation at 6508759. Altered metric, replay, wrong subject,
+and subsequent authorization after revocation were rejected. The independent
+Python verifier returned valid with scope supplied_key_only. These are
+synthetic development setup results; the certificate is deliberately revoked.
+A separate read-only SDK run checked both pinned WASM identities, verified the
+supplied-key proof with native pairing, confirmed the revoked certificate and
+denied policy, and read all nine successful transaction results at observed
+ledger 6508837. Reproduce with `npm run build` and
+`node scripts/check-v10-testnet.mjs` while Testnet state is available.
+
+Nexus now displays project-scoped counts from paginated authenticated reads,
+and its AtlasThreshold draft exports can be compared against a local
+Core V2 public proof vector. The comparison checks the expected BLS relation
+and both commitments only. It does not establish validity or authority.
+Hosted Nexus, SEP-10/45 authentication, persistent proof/certificate lifecycle,
+and a live browser signing journey remain open.
+
+Local checks passed: Rust formatting, 24 Rust tests and reference WASM build;
+83 TypeScript, 37 Python SDK, 17 Nexus, 26 website and 10 browser prerequisite
+unit tests; website/explorer builds; Nexus browser lifecycle at 390/1280px;
+and Chromium browser, real WASM, synthetic wallet/RPC and automated accessibility
+suites. The first browser run exposed an ambiguous test selector, corrected
+before the successful rerun; no real browser wallet signing was attempted.
+
 ## V9 network evidence form
 
 Editing the expected subject clears the previous result and allows an immediate

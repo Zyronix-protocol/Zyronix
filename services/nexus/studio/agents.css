@@ -54,3 +54,8 @@ pre { max-width:100%; overflow:auto; padding:.8rem; border-radius:5px; backgroun
 #members code { flex: 1 1 22rem; min-width: 0 }
 #members strong { text-transform: capitalize }
 #events li { color: #40516a; font-size: .9rem }
+
+.project-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap:.75rem; margin:1rem 0 0 }
+.project-metrics div { min-width:0; background:#f5f6f8; border:1px solid #d9dfe8; border-radius:8px; padding:.8rem }
+.project-metrics dt { color:#46566c; font-size:.9rem }
+.project-metrics dd { margin:.3rem 0 0; color:#14213d; font-size:1.8rem; font-weight:750; font-variant-numeric:tabular-nums }

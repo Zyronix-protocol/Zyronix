@@ -43,12 +43,12 @@ function point(record, name, length) {
   return identifier(record?.[name], name, length);
 }
 
-export function readComparison(raw) {
+export function readComparison(raw, expectedRelation = "ReferenceExact") {
   const keys = ["benchmark_commitment", "draft_id", "format", "model_commitment", "relation"];
-  if (!raw || raw.format !== "nexus-commitments-v1" || raw.relation !== "ReferenceExact" ||
+  if (!raw || raw.format !== "nexus-commitments-v1" || !["ReferenceExact", "AtlasThreshold"].includes(expectedRelation) || raw.relation !== expectedRelation ||
       Object.keys(raw).length !== keys.length ||
       !keys.every(name => typeof raw[name] === "string") || !/^[a-f0-9]{32}$/.test(raw.draft_id)) {
-    throw new Error("Select a four-row comparison file exported from Nexus.");
+    throw new Error("Select a comparison file exported from Nexus for the expected relation.");
   }
   return {
     id: raw.draft_id,

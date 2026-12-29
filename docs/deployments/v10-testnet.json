@@ -1,0 +1,111 @@
+{
+  "scope": "synthetic_development_setup",
+  "network": "testnet",
+  "rpc": "https://soroban-testnet.stellar.org/",
+  "source": "GCTFVB4MO5A3TUM65FKZE3MY4HHJG3WHZYI6E3VH5VWDALGLK3GDE7R2",
+  "source_commit": "f0f325c77862e82810c1357768a0f5f20e888dfe",
+  "relation": "atlas16-bls12-381-threshold-v1",
+  "transactions": {
+    "upload": {
+      "hash": "5a47dffb63028d4650f751deac541748384b4c49e5b41eb314df6c694d1f185a",
+      "ledger": 6508743,
+      "simulated_instructions": 45455826,
+      "max_fee_stroops": "140483",
+      "charged_fee_stroops": "125298"
+    },
+    "deploy": {
+      "hash": "68d0ee7e65483f085099289f7ddbd2edbdb7f76b470783dea1b1b85e6530804d",
+      "ledger": 6508746,
+      "simulated_instructions": 1190306,
+      "max_fee_stroops": "45983",
+      "charged_fee_stroops": "36328"
+    },
+    "admit": {
+      "hash": "4a3a7487047fef8236860ee0841523710927d0ee5bc3ecab92df33156b906c86",
+      "ledger": 6508747,
+      "simulated_instructions": 10353921,
+      "max_fee_stroops": "439347",
+      "charged_fee_stroops": "380037"
+    },
+    "certify": {
+      "hash": "353e28496447bfc655bdbcd76a64b1b8df892fa8e6837fda2e32b7fa34cf66b3",
+      "ledger": 6508751,
+      "simulated_instructions": 67979957,
+      "max_fee_stroops": "131242",
+      "charged_fee_stroops": "113423"
+    },
+    "publish_policy": {
+      "hash": "d54463f2f8c5026d83b0da250600f195c79c8751b58484c7a8fb4325f5dfe958",
+      "ledger": 6508754,
+      "simulated_instructions": 1062365,
+      "max_fee_stroops": "60296",
+      "charged_fee_stroops": "48818"
+    },
+    "gate_upload": {
+      "hash": "ea33a61a075c00cfb4aaa18ba3ba5407cb2a98567aae99142a6631475dbfaaf0",
+      "ledger": 6508756,
+      "simulated_instructions": 9052672,
+      "max_fee_stroops": "29954",
+      "charged_fee_stroops": "23824"
+    },
+    "gate_deploy": {
+      "hash": "529f3fbf65d5ec108b377fa3d20518bdf0e01138a8eddb5b6af2226b1578a6f8",
+      "ledger": 6508757,
+      "simulated_instructions": 837803,
+      "max_fee_stroops": "61656",
+      "charged_fee_stroops": "49936"
+    },
+    "gate_submit": {
+      "hash": "de6cf1b91dd33ba8e27119d0716e4b34b217d1508ee063bbc8778e22ca8cbdf9",
+      "ledger": 6508758,
+      "simulated_instructions": 1793353,
+      "max_fee_stroops": "65259",
+      "charged_fee_stroops": "53261"
+    },
+    "revoke": {
+      "hash": "6b4994c7896fe58442c3f037ab5db8fc8da4d28c0a5f1aa512a4f31996b8585e",
+      "ledger": 6508759,
+      "simulated_instructions": 874977,
+      "max_fee_stroops": "8898",
+      "charged_fee_stroops": "4048"
+    }
+  },
+  "completed": true,
+  "wasm_sha256": "6dfd6997aa96913cab19718fec4c0c3a44df8b3290e9dc62811d06c0ae368650",
+  "wasm_bytes": 50615,
+  "circuit_digest": "ef1037a87a7d162aa138126c6991eca9aa2282321c92974010a2f7020ecd85eb",
+  "setup_digest": "9b5117bc8e21f6846bf282531ceaf10fe5de30934902e06f3e8ba4724bb55443",
+  "setup_digest_definition": "SHA-256 of public verification-key JSON, not a ceremony attestation",
+  "contract": "CCXWBR6Q2Z6W7RYBVDLLT7P7EPKSUDGMKPRMOWZNQ747BWIMKHHUJPM3",
+  "profile": "8cfec90ac8260ba40f6d6a82d66eac2e63ffd28ea45c056e66000c02dfa9cb2e",
+  "nonce": "61334d6aec50124648738cac83fabaf88f16a4785f238e4501ca76aba6701837",
+  "altered_metric_rejected": true,
+  "certificate": "9a21bea3c29dceddec55963cf2bbe57c33fe765a2a1162df4b47da31a8d2a160",
+  "replay_rejected": true,
+  "policy": "8182fd8a76374d1fe0d32ceb345f37e3fa95db88dade8c1136d8afacbaa555cb",
+  "stored": {
+    "profile": "8cfec90ac8260ba40f6d6a82d66eac2e63ffd28ea45c056e66000c02dfa9cb2e",
+    "subject": "GCTFVB4MO5A3TUM65FKZE3MY4HHJG3WHZYI6E3VH5VWDALGLK3GDE7R2",
+    "relation": [
+      "AtlasThreshold"
+    ],
+    "metric": 12,
+    "evidence": "17ec9d4d6ec321d402609c071958a69d6754da2bf916283914ce7bcd1286a794",
+    "nonce": "61334d6aec50124648738cac83fabaf88f16a4785f238e4501ca76aba6701837",
+    "issued_at": 6508751,
+    "revoked": false
+  },
+  "satisfied_before_revocation": true,
+  "wrong_subject_rejected": true,
+  "gate_wasm_sha256": "714bb030d5240fa4984c69ea7ce260ce11ed4f1e1e43feb0e9b6268d7d01dbb7",
+  "gate_wasm_bytes": 9069,
+  "gate": "CDOZCKAU4DXZY7WBCL3RT2QT4OQDMEQDK47W76LXG6G4I7ZOVRPTEDTJ",
+  "action": "ff1947dd8865f2a342437994f7393a3c7124cce5aa713329ecd26687fe9e5e33",
+  "gate_receipt": {
+    "certificate": "9a21bea3c29dceddec55963cf2bbe57c33fe765a2a1162df4b47da31a8d2a160",
+    "accepted_at": 6508758
+  },
+  "gate_replay_rejected": true,
+  "revoked_denied": true,
+  "gate_revoked_denied": true
+}
