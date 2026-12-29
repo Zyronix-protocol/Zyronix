@@ -15,11 +15,7 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="shell topbar">
     <a class="brand" href="../"><img src="../zyronix.webp" width="36" height="36" alt="">Zyronix</a>
-    <nav class="primary-nav" aria-label="Primary">
-      <a href="../">Home</a><a href="../protocol/">Protocol</a><a href="../solutions/" aria-current="page">Solutions</a>
-      <a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/README.md">Docs</a>
-      <a class="workspace-entry" href="../#dashboard">Open workspace</a>
-    </nav>
+    <nav class="primary-nav" aria-label="Primary"><a href="../">Home</a><a href="../protocol/">How it works</a><a href="../stellar/">Stellar</a><a href="../soroban/">Soroban</a><a href="../solutions/" aria-current="page">Solutions</a><a href="../network/">Evidence</a><a href="../privacy/">Privacy</a><a href="../explorer/">Explorer</a><a href="../developers/">Developers</a><a class="workspace-entry" href="../#dashboard">Open workspace</a></nav>
     <span class="network"><span aria-hidden="true"></span> Stellar Testnet</span>
   </header>
   <main id="main" class="shell public-page" tabindex="-1">
@@ -68,6 +64,15 @@
         </div>
       </article>
     </div>
+
+    <section class="public-section" aria-labelledby="persona-title"><h2 id="persona-title">Who can use the current boundary?</h2><div class="role-list">
+      <article class="panel role-row"><h3>AI developers and model vendors</h3><p><strong>Problem:</strong> share a bounded evaluation claim without handing over weights or benchmark rows. <strong>Workflow:</strong> prepare the supported four-row or Atlas16 relation locally and verify its exact statement. <strong>Limit:</strong> no universal model certification or durable hosted evaluation record.</p><a class="public-link" href="../protocol/">Supported relations ↗</a></article>
+      <article class="panel role-row"><h3>Benchmark curators</h3><p><strong>Problem:</strong> publish a commitment before evaluation while keeping rows private. <strong>Workflow:</strong> use the existing Atlas16 authoring and challenge flow. <strong>Limit:</strong> commitment correctness does not establish benchmark quality, representativeness or governance.</p><a class="public-link" href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/challenges-v2.md">Challenge workflow ↗</a></article>
+      <article class="panel role-row"><h3>Enterprise verification teams</h3><p><strong>Problem:</strong> independently check a claim before use. <strong>Workflow:</strong> pin the issuer, profile, subject and policy; inspect mathematical proof, certificate and current chain state separately. <strong>Limit:</strong> Testnet and development setup material are experimental.</p><a class="public-link" href="../network/">Evidence boundary ↗</a></article>
+      <article class="panel role-row"><h3>Autonomous agent application developers</h3><p><strong>Problem:</strong> constrain an application action to a declared subject and scoped credential. <strong>Workflow:</strong> use existing passport, delegation or Connect readers. <strong>Limit:</strong> a passport does not prove continuous runtime identity or model execution.</p><a class="public-link" href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/connect/quickstart.md">Connect quickstart ↗</a></article>
+      <article class="panel role-row"><h3>Stellar smart-contract developers</h3><p><strong>Problem:</strong> consume a capability claim in a contract decision. <strong>Workflow:</strong> pin a verifier and policy, provide the action subject, and fail closed on state errors. <strong>Limit:</strong> current deployments and contract reviews are Testnet experiments.</p><a class="public-link" href="../soroban/">Contract roles ↗</a></article>
+      <article class="panel role-row"><h3>AI researchers</h3><p><strong>Problem:</strong> examine relation semantics and proof implementation. <strong>Workflow:</strong> reproduce public vectors with the prover and independent verifier. <strong>Limit:</strong> experiments are relation-specific and do not generalize to arbitrary LLM behavior.</p><a class="public-link" href="https://github.com/Zyronix-protocol/Zyronix/tree/main/tools/verify">Independent verifier ↗</a></article>
+    </div></section>
 
     <section class="panel public-note" aria-labelledby="start-title">
       <h2 id="start-title">Try the proof and certificate workflow</h2>

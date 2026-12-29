@@ -1,5 +1,7 @@
 # Zyronix roadmap
 
+December 29 — P0 public product work adds a shared route system for Home, How it works, Stellar, Soroban, Solutions, Privacy, Network evidence and Developers. The Testnet evidence screen separates historical receipt references from direct current RPC reads. The [V9 implementation matrix](docs/development/V9-AUDIT.md) records measured scope and gaps. Next priority is an authenticated workspace that persists tenant-scoped model, benchmark and evaluation versions through Nexus, with reviewed migrations and isolation tests. This requires a durable application host; it is not complete in the static website.
+
 December 28 deployment gate — The static Testnet workspace is publicly hosted;
 the Nexus application and SQLite indexer still require a persistent host,
 same-origin HTTPS routing, monitored backups and an external acceptance run.

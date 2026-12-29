@@ -29,13 +29,16 @@ developer should choose an outcome first; the specific circuit, admission profil
 contract address and key remain explicit where a trust or signing decision needs them.
 This is not an unrestricted AI hosting or model-certification platform.
 
-Three product surfaces serve different needs:
+Four product surfaces serve different needs:
 
 | Surface | User job | Entry point |
 | --- | --- | --- |
-| Public website | Understand the supported claims and independently inspect published evidence | Home, Protocol, Solutions |
-| Workspace | Generate proofs, verify certificates, inspect identity and connect a relying application | Dashboard, Proof Studio, Verify, Passports, Connect |
-| Developer resources | Reproduce, integrate and operate the existing protocol | Connect, SDK and technical documentation |
+| Public website | Understand supported claims, Stellar/Soroban roles, privacy limits and maturity | Home, How it works, Stellar, Soroban, Solutions, Privacy |
+| Application workspace | Generate local proofs, verify certificates, inspect identity and connect a relying application | Dashboard, Proof Studio, Verify, Passports, Connect |
+| Public explorer | Independently inspect available live and historical evidence | Explorer and Network evidence |
+| Developer portal | Reproduce, integrate and operate repository capabilities | Quickstart, SDKs, CLI, MCP, Connect and docs |
+
+The public website routes share the original Zyronix reference visual direction and a common responsive style system. The Network evidence page separates recorded receipt data from current RPC observations. This is a static public surface; it does not turn local Nexus into a hosted application service.
 
 Registry and history expose public evidence. Core V2, challenge and artifact tooling
 remain available under Protocol tools; the workspace does not treat each experiment as

@@ -20,6 +20,7 @@ try {
   await page.getByRole('heading', { name: 'Proof Studio', exact: true }).waitFor();
   await page.getByText('Proof verified locally with its development key.', { exact: false }).waitFor();
   assert.ok((await page.locator('#proof-facts').innerText()).includes('4 / 4 correct'));
+  await page.screenshot({ path: 'dist/browser-review/studio-proof-desktop.png', fullPage: true });
 
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download proof' }).click();

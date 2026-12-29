@@ -52,12 +52,12 @@ try {
   await heading(page, /Private intelligence/);
   assert.equal(await page.locator('#workspace-navigation').isHidden(), true);
 
-  const protocol = page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Protocol' });
+  const protocol = page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'How it works' });
   await protocol.focus();
   await page.keyboard.press('Enter');
   await heading(page, 'How Zyronix verifies a private evaluation');
   assert.equal(new URL(page.url()).pathname, '/protocol/');
-  assert.equal(await page.getByRole('link', { name: 'Protocol', exact: true }).getAttribute('aria-current'), 'page');
+  assert.equal(await page.getByRole('link', { name: 'How it works', exact: true }).getAttribute('aria-current'), 'page');
   await page.screenshot({ path: `${screenshots}/protocol-desktop.png`, fullPage: true });
 
   const disclosure = page.locator('summary').first();
@@ -70,7 +70,22 @@ try {
   await heading(page, 'What you can build with evaluation proofs');
   assert.equal(new URL(page.url()).pathname, '/solutions/');
   await page.screenshot({ path: `${screenshots}/solutions-desktop.png`, fullPage: true });
+  for (const [label, path, expected] of [
+    ['Stellar', '/stellar/', /Stellar makes the verification record/],
+    ['Soroban', '/soroban/', /Private computation stays off-chain/],
+    ['Evidence', '/network/', /Recorded deployment receipts/],
+    ['Privacy', '/privacy/', /Proofs can hide inputs/],
+    ['Developers', '/developers/', /Integrate a claim only after/],
+  ]) {
+    await page.getByRole('link', { name: label, exact: true }).click();
+    await heading(page, expected);
+    assert.equal(new URL(page.url()).pathname, path);
+    assert.equal(await page.getByRole('link', { name: label, exact: true }).getAttribute('aria-current'), 'page');
+    await noOverflow(page);
+    await page.screenshot({ path: `${screenshots}/${label.toLowerCase()}-desktop.png`, fullPage: true });
+  }
 
+  await page.goto(origin + '/solutions/');
   await page.getByRole('link', { name: 'Open the recorded challenge timeline' }).click();
   await heading(page, /Core V2/);
   assert.equal(new URL(page.url()).hash, '#challenge-title');
@@ -80,7 +95,7 @@ try {
   assert.equal(await timeline.getByRole('listitem').count(), 5);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'challenge-title');
   assert.equal(await page.getByRole('link', { name: 'Core V2', exact: true }).getAttribute('aria-current'), 'page');
-  assert.equal(await page.getByRole('link', { name: 'Protocol', exact: true }).getAttribute('aria-current'), null);
+  assert.equal(await page.getByRole('link', { name: 'How it works', exact: true }).getAttribute('aria-current'), null);
   await page.locator('#challenge-evidence-status').getByText(/Recorded receipt loaded/).waitFor();
   const links = timeline.getByRole('link');
   await links.first().focus();
@@ -105,7 +120,7 @@ try {
   const reflow = await desktop.newPage();
   for (const width of [320, 390, 680, 681, 760, 761, 920, 921, 1440]) {
     await reflow.setViewportSize({ width, height: 880 });
-    for (const path of ['/', '/protocol/', '/solutions/', '/#dashboard', '/#studio', '/#core-v2', '/#delegation']) {
+    for (const path of ['/', '/protocol/', '/solutions/', '/stellar/', '/soroban/', '/privacy/', '/network/', '/developers/', '/#dashboard', '/#studio', '/#core-v2', '/#delegation']) {
       await reflow.goto(origin + path);
       if (path === '/#core-v2') await reflow.locator('#challenge-timeline').waitFor();
       await noOverflow(reflow);
@@ -122,6 +137,11 @@ try {
   await phone.goto(origin + '/solutions/');
   await heading(phone, 'What you can build with evaluation proofs');
   await phone.screenshot({ path: `${screenshots}/solutions-mobile.png`, fullPage: true });
+  for (const [label, path, expected] of [
+    ['Stellar', '/stellar/', /Stellar makes the verification record/], ['Soroban', '/soroban/', /Private computation stays off-chain/],
+    ['Evidence', '/network/', /Recorded deployment receipts/], ['Privacy', '/privacy/', /Proofs can hide inputs/], ['Developers', '/developers/', /Integrate a claim only after/],
+  ]) { await phone.goto(origin + path); await heading(phone, expected); await noOverflow(phone); await phone.screenshot({ path: `${screenshots}/${label.toLowerCase()}-mobile.png`, fullPage: true }); }
+  await phone.goto(origin + '/solutions/');
   await phone.getByRole('link', { name: 'Open the recorded challenge timeline' }).tap();
   const phoneTimeline = phone.locator('#challenge-timeline');
   await phoneTimeline.waitFor();
@@ -138,6 +158,19 @@ try {
   assert.equal(await staticPage.locator('details').first().getAttribute('open'), '');
   assert.equal((await staticPage.goto(origin + '/solutions')).ok(), true);
   await heading(staticPage, 'What you can build with evaluation proofs');
+
+  for (const unavailable of [false, true]) {
+    const evidencePage = await desktop.newPage();
+    if (unavailable) await evidencePage.route('**/v86-testnet.json', route => route.fulfill({ status: 404 }));
+    else await evidencePage.route('**/v86-testnet.json', route => route.fulfill({ json: { network: 'testnet', completed: true, contract: 'C-untrusted' } }));
+    await evidencePage.goto(origin + '/network/');
+    await evidencePage.locator('#expected-subject').fill('GBJ4Q32WQLRZDOOF7QAOZX5HONOHEKIGA4YFRJM6AVRJQPVB3IRT2KSO');
+    await evidencePage.getByRole('button', { name: 'Check live Testnet policy' }).click();
+    await evidencePage.getByRole('status').filter({ hasText: /No authorization established/ }).waitFor();
+    assert.equal(await evidencePage.locator('#live-facts').isHidden(), true);
+    assert.equal(await evidencePage.locator('#transaction-status').isHidden(), true);
+    await evidencePage.close();
+  }
 
   for (const invalid of [null, { ...receipt, source_commit: [receipt.source_commit] }]) {
     const negative = await desktop.newPage();
@@ -157,7 +190,7 @@ try {
   const auditPage = await accessibility.newPage();
   for (const width of [390, 1440]) {
     await auditPage.setViewportSize({ width, height: 1000 });
-    for (const path of ['/', '/protocol/', '/solutions/', '/#core-v2', '/#studio', '/#delegation']) {
+    for (const path of ['/', '/protocol/', '/solutions/', '/stellar/', '/soroban/', '/privacy/', '/network/', '/developers/', '/#core-v2', '/#studio', '/#delegation']) {
       await auditPage.goto(origin + path);
       if (path === '/#core-v2') await auditPage.locator('#challenge-timeline').waitFor();
       await auditPage.evaluate(axeSource);
@@ -169,8 +202,8 @@ try {
     }
   }
   await accessibility.close();
-  console.log('PASS axe: no automated WCAG A/AA violations on six routes at desktop/mobile widths; manual review still required.');
-  console.log('PASS Chromium: public routes with and without JavaScript, keyboard skip and disclosure, workspace and challenge deep links, history navigation, five receipt links and tab order, nine viewport widths, reduced motion, missing and malformed receipt UI.');
+  console.log('PASS axe: no automated WCAG A/AA violations on eleven routes at desktop/mobile widths; manual review still required.');
+  console.log('PASS Chromium: public routes with and without JavaScript, keyboard skip and disclosure, workspace and challenge deep links, history navigation, five receipt links and tab order, nine viewport widths, reduced motion, missing and malformed receipt UI; network evidence fails closed on missing or mismatched receipt.');
 } finally {
   await browser.close();
 }

@@ -24,7 +24,7 @@ await Promise.all([
   ...["index.html", "styles.css", "proof-worker.js", "proof-wasm.js"].map(
     (name) => cp(new URL(name, import.meta.url), resolve(target, name)),
   ),
-  ...["protocol", "solutions"].map(
+  ...["protocol", "solutions", "stellar", "soroban", "privacy", "network", "developers"].map(
     (page) => cp(new URL(`${page}/index.html`, import.meta.url), resolve(target, page, "index.html")),
   ),
   build({
@@ -32,11 +32,16 @@ await Promise.all([
     define: { "import.meta.env.REVIEW_EXAMPLE": JSON.stringify(example) },
     bundle: true, minify: true, platform: "browser", format: "esm", target: "es2022",
   }),
+  build({
+    entryPoints: ["apps/website/network.js"], outfile: resolve(target, "network.js"),
+    bundle: true, minify: true, platform: "browser", format: "esm", target: "es2022",
+  }),
   cp(resolve(cargoTarget, "wasm32-unknown-unknown/release/zyronix_studio.wasm"), resolve(target, "prover.wasm")),
   cp("assets/brand/zyronix.webp", resolve(target, "zyronix.webp")),
   cp("docs/deployments/testnet.json", resolve(target, "testnet.json")),
   cp("docs/deployments/bls-testnet.json", resolve(target, "bls-testnet.json")),
   cp("docs/deployments/bls-challenge-testnet.json", resolve(target, "bls-challenge-testnet.json")),
+  cp("docs/deployments/v86-testnet.json", resolve(target, "v86-testnet.json")),
   cp("tools/verify/fixtures/bls-atlas16/vector.json", resolve(target, "bls-vector.json")),
 ]);
 console.log("Built Zyronix workspace:", target);

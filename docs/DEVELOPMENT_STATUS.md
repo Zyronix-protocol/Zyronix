@@ -1,4 +1,15 @@
-# Development status — December 28, 2026
+# Development status — December 29, 2026
+
+## V9 P0 — public product surfaces and network evidence
+
+The public website now includes Home, How it works, Stellar, Soroban, Solutions, Privacy, Network evidence and Developers. The routes share the supplied Zyronix visual direction and responsive navigation. Existing workspace proof, wallet and contract controls remain intact. The [V9 matrix](development/V9-AUDIT.md) distinguishes implemented surfaces from hosted-resource gaps.
+
+The Network evidence page independently pins the Core V2 issuer and gate contract/WASM identities, validates the bundled V8.6 receipt against those pins, reads current Testnet policy state for a user-supplied expected subject, and separately fetches the recorded certification, gate and revocation transaction statuses. A live local browser check on 2026-12-29 observed ledger 6,500,734, a matching issuer WASM hash, the certificate revoked and policy denied. This is a read-only Testnet observation, not a durable deployment receipt or production authorization. Failure and missing evidence produce no authorization.
+
+After the P0 changes: `npm run site:build` passed; website unit tests passed (10); Chromium desktop/mobile route, keyboard, reduced-motion, overflow and axe checks passed with zero automated WCAG A/AA findings across eleven routes at 390px and 1440px. Browser review also checked nine viewport widths and captured desktop/mobile screenshots in the local review artifacts. The check is automated; manual accessibility review remains outstanding. A live Testnet policy read was performed separately.
+
+No persistent Nexus or indexer host was added. Organization/project records remain local Nexus capabilities; durable model, benchmark and evaluation records, external wallet consent and independent developer acceptance remain outstanding. No contract, circuit, ABI or public input order changed. No Mainnet or production readiness claim is made.
+
 
 ## December 28 — V8.6 Testnet release assessment
 

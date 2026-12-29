@@ -11,6 +11,11 @@
 
 > The BN254 verifier is for synthetic demonstrations on Testnet or a local network. See the [security advisory and scope](SECURITY.md#bn254-demonstrations).
 
+
+## Product entry points
+
+The public product surfaces are available in the website build: [Home](apps/website/index.html), [How it works](apps/website/protocol/), [Stellar](apps/website/stellar/), [Soroban](apps/website/soroban/), [Solutions](apps/website/solutions/), [Privacy](apps/website/privacy/), [Network evidence](apps/website/network/) and [Developers](apps/website/developers/). The [workspace](apps/website/index.html#dashboard) retains real local proof, certificate and Testnet read workflows. Nexus is not a public persistent hosted service; durable model, benchmark and evaluation workflows remain incomplete. See the [V9 implementation matrix](docs/development/V9-AUDIT.md).
+
 ## What is Zyronix?
 
 Zyronix enables a developer to prove a precisely defined machine-learning evaluation without publicly revealing the model parameters or benchmark rows. Native Soroban verifiers check Groth16 proofs and issue address-bound certificates. The original BN254 reference is restricted to demonstrations; the isolated Core V2 BLS12-381 implementation has completed a real synthetic Testnet certification and downstream policy exercise. Other Stellar smart contracts can enforce a policy against that certificate at the point of authorization. Experimental Agent Capability Passport V1 contracts, TypeScript/Python SDKs, an unsigned CLI, event discovery and storage maintenance are implemented and locally tested. The distinct-role signed Testnet lifecycle is recorded in the [passport receipt](docs/deployments/agent-passport-testnet.json). [Local network recovery](docs/archival-recovery.md) restored sixteen records. A [single-use review delegation consumer](docs/delegation-v1.md) now passes local native and release-WASM tests with a TypeScript SDK; [signed Testnet delegation](docs/deployments/delegation-testnet.json) and [Studio controls](apps/website/README.md) are available. The separate [Horizon2 inference](docs/horizon-inference.md) relation now has genuine local proofs and independent mathematical verification.

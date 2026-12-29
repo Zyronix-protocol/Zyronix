@@ -18,7 +18,7 @@
     <a class="brand" href="#overview"><img src="./zyronix.webp" width="36" height="36" alt="">Zyronix</a>
     <nav class="primary-nav" aria-label="Primary">
       <a id="home-link" href="#overview" aria-current="page">Home</a>
-      <a href="./protocol/">Protocol</a><a href="./solutions/">Solutions</a>
+      <a href="./protocol/">How it works</a><a href="./stellar/">Stellar</a><a href="./soroban/">Soroban</a><a href="./solutions/">Solutions</a><a href="./network/">Evidence</a><a href="./developers/">Developers</a>
       <a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/README.md">Docs</a>
       <a id="workspace-link" class="workspace-entry" href="#dashboard">Open workspace</a>
     </nav>
@@ -70,6 +70,13 @@
           <a class="evidence-link" href="#core-v2">Inspect the actual receipt <span aria-hidden="true">↗</span></a>
         </aside>
       </div>
+      <section class="product-section" aria-labelledby="problem-title">
+        <div class="section-heading"><p class="product-kicker">A narrower trust problem</p><h2 id="problem-title">A model claim is only useful when another party can check it.</h2><p>Model owners need to evaluate against private data. A relying application needs evidence it can verify without trusting a screenshot or an API response.</p></div>
+        <div class="workflow" aria-label="Zyronix verification lifecycle"><article><span>01</span><h3>Register</h3><p>Reference model and benchmark commitments.</p></article><article><span>02</span><h3>Evaluate</h3><p>Prepare supported inputs on the developer’s device.</p></article><article><span>03</span><h3>Prove</h3><p>Generate a proof for the exact implemented relation.</p></article><article><span>04</span><h3>Certify</h3><p>Review and authorize a Testnet contract call.</p></article><article><span>05</span><h3>Verify</h3><p>Check proof, issuer and current policy separately.</p></article><article><span>06</span><h3>Integrate</h3><p>Let a consumer apply its own pinned trust policy.</p></article></div>
+      </section>
+      <section class="product-section public-split" aria-labelledby="boundary-title"><div><p class="product-kicker">Privacy boundary</p><h2 id="boundary-title">Keep private inputs off-chain. Publish only the evidence needed to check a claim.</h2><p>Supported browser proving keeps witness inputs local to the device. Public proof statements, commitments, scores or thresholds, subjects and transaction metadata may still be disclosed. Repeated queries can reveal more than one proof alone.</p><a class="public-link" href="./privacy/">Read privacy and security limits ↗</a></div><aside class="panel public-note"><h3>Example · actual historical Testnet exercise</h3><p>A synthetic Atlas16 proof established a minimum score of 12 out of 16. A consuming gate accepted an action, then the certificate was revoked and later policy checks denied. The development setup was not independently reviewed; the certificate is not current authority.</p><a class="public-link" href="./network/">Inspect recorded receipts and live state ↗</a></aside></section>
+      <section class="product-section" aria-labelledby="stellar-title"><div class="section-heading"><h2 id="stellar-title">Why Stellar and Soroban?</h2><p>Stellar provides a shared ledger, contract accounts, RPC reads and inspectable transaction history. Soroban runs the supported verifier and policy contracts. Model training and general inference remain off-chain.</p><div class="actions"><a class="button" href="./stellar/">Stellar network</a><a class="button" href="./soroban/">Soroban contract roles</a></div></div></section>
+      <section class="product-section" aria-labelledby="maturity-title"><div class="section-heading"><h2 id="maturity-title">What works today, and what is still experimental</h2></div><div class="evidence-grid"><article class="panel"><h3>Working reference flows</h3><p>Local four-row BN254 proof generation and verification; Atlas16 authoring and recorded BLS12-381 Testnet evidence; live read-only contract tools; certificate policy checks; public explorer.</p></article><article class="panel"><h3>Not yet a hosted product</h3><p>Nexus persistent public service, durable model/benchmark/evaluation records, universal model support, external wallet adoption and independently reviewed setup are not established.</p></article></div></section>
       <section class="product-section" aria-labelledby="use-zyronix-title">
         <div class="section-heading"><h2 id="use-zyronix-title">What do you want to do?</h2></div>
         <div class="product-paths">

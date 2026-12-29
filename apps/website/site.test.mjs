@@ -17,18 +17,19 @@ test("workspace navigation preserves fourteen uniquely identified, directly link
 
 test("public pages are directly linked, distinct documents with usable routes and guidance", async () => {
   const origin = "https://zyronix.test";
-  const pagePaths = ["protocol", "solutions"];
+  const pagePaths = ["protocol", "solutions", "stellar", "soroban", "privacy", "network", "developers"];
   const homeIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id));
   const repository = "https://github.com/Zyronix-protocol/Zyronix/blob/main/";
   for (const name of pagePaths) {
     assert.match(html, new RegExp(`href="\\./${name}/"`));
     const path = `/${name}/`;
     const page = await readFile(new URL(`${name}/index.html`, import.meta.url), "utf8");
-    assert.match(page, new RegExp(`<title>${name[0].toUpperCase() + name.slice(1)} \\| Zyronix</title>`));
+    assert.match(page, /<title>[^<]+ \| Zyronix<\/title>/);
     assert.match(page, /href="#main">Skip to content/);
     assert.match(page, new RegExp(`href="\\.\\.${path}" aria-current="page"`));
     assert.equal([...page.matchAll(/aria-current=/g)].length, 1);
-    assert.doesNotMatch(page, /<script|<form/);
+    if (name === "network") { assert.match(page, /<form id="live-check"/); assert.match(page, /<script type="module" src="\.\.\/network\.js"/); }
+    else assert.doesNotMatch(page, /<script|<form/);
     assert.equal([...page.matchAll(/<h1>/g)].length, 1);
 
     const targets = new Set([...page.matchAll(/<a [^>]*href="([^"]+)"/g)].map(([, href]) => href));
@@ -37,15 +38,14 @@ test("public pages are directly linked, distinct documents with usable routes an
       if (href.startsWith(repository)) {
         const file = url.href.slice(repository.length).split("#")[0];
         await access(new URL(`../../${file}`, import.meta.url));
-      } else {
-        assert.equal(url.origin, origin);
-        assert.ok(["/", "/explorer/", "/protocol/", "/solutions/"].includes(url.pathname), href);
+      } else if (url.origin === origin) {
+        assert.ok(["/", "/explorer/", "/protocol/", "/solutions/", "/stellar/", "/soroban/", "/privacy/", "/network/", "/developers/"].includes(url.pathname), href);
         if (url.hash) assert.ok(url.pathname === "/" ? homeIds.has(url.hash.slice(1)) : url.hash === "#main", href);
-      }
+      } else assert.equal(url.protocol, "https:", href);
     }
-    assert.ok(targets.has("../#studio"));
+    if (name !== "network") assert.ok(targets.has("../#dashboard"));
     if (name === "protocol") assert.match(page, /<details>/);
-    else assert.ok(targets.has("../#challenge-title"));
+    if (name === "network") { assert.match(page, /id="live-status"[^>]+role="status"/); assert.match(page, /production trust anchors/); }
   }
 });
 
