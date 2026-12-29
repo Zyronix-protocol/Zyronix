@@ -4,7 +4,7 @@ import { request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { createFixtureState, fixtureConfig, fixtureKey, label, startFixture } from "../../../dist/packages/connect/src/fixture.js";
+import { addInference, createFixtureState, fixtureConfig, fixtureKey, label, startFixture } from "../../../dist/packages/connect/src/fixture.js";
 import { runConformance } from "../../../dist/packages/connect/src/conformance.js";
 import { runDemo, syntheticSubmission } from "../../../dist/examples/ai-review-gate/src/demo.js";
 import { GateError, ReviewGate, signSubmission } from "../../../dist/examples/ai-review-gate/src/gate.js";
@@ -41,6 +41,33 @@ test("the application passes the whole conformance suite", async () => {
   const report = await runConformance(adapter);
   assert.deepEqual(report.cases.filter(c => c.status === "failed"), []);
   assert.deepEqual(report.cases.filter(c => c.group === "application").map(c => c.status), Array(5).fill("passed"));
+});
+
+test("conformance replay retains the signed expiry across a clock tick", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const fixture = await createFixtureState();
+  const ledger = await startFixture(fixture.state);
+  try {
+    const app = await adapter.startApplication({
+      rpcUrl: ledger.rpcUrl.href, config: fixtureConfig,
+      addInference: async request => {
+        const exists = [...fixture.state.receipts.values()].some(row => row.request.nonce === request.nonce);
+        if (!exists) await addInference(fixture.state, request);
+      },
+    });
+    try {
+      const request = { subject: fixture.subject, passport: fixture.passports.valid };
+      const first = await app.submit("retry", request);
+      assert.equal(first.status, "accepted");
+      t.mock.timers.tick(2000);
+      assert.deepEqual(await app.submit("retry", request), first);
+      assert.equal(await app.effects(), 1);
+    } finally {
+      await app.stop();
+    }
+  } finally {
+    await ledger.close();
+  }
 });
 
 test("two processes sharing the database publish a request once", () => gated(async ({ fixture, open, gate, store }) => {

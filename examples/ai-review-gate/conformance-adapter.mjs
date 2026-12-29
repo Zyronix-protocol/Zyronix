@@ -15,10 +15,13 @@ export default {
   checkEvidence: async (data, expected) => ({ accepted: (await checkIntegrity(data, expected)).status === "match" }),
   async startApplication({ rpcUrl, config, addInference }) {
     const store = new Store(":memory:"), gate = new ReviewGate(store, { config, endpoint: new URL(rpcUrl), mode: "fixture", limits });
+    // The expiry is part of the signed request. A retry must use the original timestamp.
+    const expiries = new Map();
     return {
       async submit(requestId, { subject, passport }) {
         const id = createHash("sha256").update(requestId).digest("hex"), expires_at = FIXTURE_LEDGER + 500, input = "00" + label("conformance-input").slice(2);
-        const unsigned = { request_id: id, subject, passport, content: label("conformance-content"), expires_at: Math.floor(Date.now() / 1000) + 600,
+        if (!expiries.has(id)) expiries.set(id, Math.floor(Date.now() / 1000) + 600);
+        const unsigned = { request_id: id, subject, passport, content: label("conformance-content"), expires_at: expiries.get(id),
           inference: { nonce: inferenceNonce(expires_at, requestId), input, expires_at } };
         const action = await reviewAction(reviewTrust(fixtureConfig), { subject, passport, content: unsigned.content, request_id: id, input });
         await addInference({ subject, nonce: unsigned.inference.nonce, action, input, expiresAt: expires_at });
