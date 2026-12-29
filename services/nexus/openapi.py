@@ -13,6 +13,15 @@ NULL = {"type": "null"}
 
 INPUTS = {
     "account": ACCOUNT,
+    "vector": {"type": "object", "required": ["curve", "relation", "key", "evaluation"],
+               "additionalProperties": False, "properties": {
+                   "curve": {"enum": ["bn254", "bls12-381"]},
+                   "relation": {"enum": ["bn254-reference-exact-v1", "atlas16-bls12-381-threshold-v1"]},
+                   "key": {"type": "object"}, "evaluation": {"type": "object"},
+               }},
+    "issuer": {"type": "string", "pattern": "^C[A-Z2-7]{55}$"},
+    "subject": {"type": "string", "pattern": "^[GC][A-Z2-7]{55}$"},
+    "profile_id": TOKEN, "certificate_id": TOKEN, "nonce_hex": TOKEN, "transaction_hash": TOKEN,
     "challenge_id": TOKEN,
     "declared_runtime_account": ACCOUNT,
     "description": {"type": "string", "maxLength": 240},
@@ -76,7 +85,16 @@ MODELS = {
         model_id=IDENTIFIER, model_version=INTEGER, benchmark_id=IDENTIFIER, benchmark_version=INTEGER,
         model_name=STRING, benchmark_name=STRING, relation=INPUTS["relation"], row_count=INTEGER,
         model_commitment=INPUTS["commitment_hex"], benchmark_commitment=INPUTS["commitment_hex"],
-        created_by=ACCOUNT, created_at=INTEGER, state={"const": "draft"},
+        created_by=ACCOUNT, created_at=INTEGER, state={"enum": ["draft", "proof_recorded", "certificate_referenced"]},
+    ),
+    "ProofReference": fields(
+        organization_id=IDENTIFIER, evaluation_id=IDENTIFIER, proof_id=TOKEN,
+        relation=STRING, context_hex=TOKEN, evidence_hex=TOKEN, metric=INTEGER, key_sha256=TOKEN,
+        recorded_by=ACCOUNT, recorded_at=INTEGER,
+        issuer={"anyOf": [INPUTS["issuer"], NULL]}, profile_id={"anyOf": [TOKEN, NULL]},
+        certificate_id={"anyOf": [TOKEN, NULL]}, subject={"anyOf": [INPUTS["subject"], NULL]},
+        nonce_hex={"anyOf": [TOKEN, NULL]}, transaction_hash={"anyOf": [TOKEN, NULL]},
+        certificate_recorded_by={"anyOf": [ACCOUNT, NULL]}, certificate_recorded_at={"anyOf": [INTEGER, NULL]},
     ),
     "Benchmark": fields(
         id=IDENTIFIER, organization_id=IDENTIFIER, project_id=IDENTIFIER, benchmark_id=IDENTIFIER,
@@ -117,7 +135,8 @@ RESULTS = {
     "project": ref("Project"),
     "list_models": page("Model"), "new_model": ref("Model"), "model": ref("Model"),
     "model_versions": page("Model"), "new_model_version": ref("Model"), "archive_model": ref("Model"),
-    "list_evaluations": page("Evaluation"), "new_evaluation": ref("Evaluation"),
+    "list_evaluations": page("Evaluation"), "new_evaluation": ref("Evaluation"), "evaluation": ref("Evaluation"),
+    "proof_references": page("ProofReference"), "record_proof": ref("ProofReference"), "record_certificate": ref("ProofReference"),
     "list_benchmarks": page("Benchmark"), "new_benchmark": ref("Benchmark"), "benchmark": ref("Benchmark"),
     "benchmark_versions": page("Benchmark"), "new_benchmark_version": ref("Benchmark"), "archive_benchmark": ref("Benchmark"),
     "events": page("AuditEvent"),
@@ -164,7 +183,7 @@ def describe(routes, params, cookie):
             statuses.extend([411, 413, 415])
         if route.handler in {
             "set_member", "revoke_member", "update_agent", "rotate_agent", "transfer_agent", "revoke_agent",
-            "new_evaluation", "new_model_version", "archive_model", "new_benchmark_version", "archive_benchmark",
+            "new_evaluation", "record_proof", "record_certificate", "new_model_version", "archive_model", "new_benchmark_version", "archive_benchmark",
         }:
             statuses.append(409)
         if route.handler in {"challenge", "exchange"}:

@@ -59,3 +59,7 @@ pre { max-width:100%; overflow:auto; padding:.8rem; border-radius:5px; backgroun
 .project-metrics div { min-width:0; background:#f5f6f8; border:1px solid #d9dfe8; border-radius:8px; padding:.8rem }
 .project-metrics dt { color:#46566c; font-size:.9rem }
 .project-metrics dd { margin:.3rem 0 0; color:#14213d; font-size:1.8rem; font-weight:750; font-variant-numeric:tabular-nums }
+
+.proof-reference { margin:.75rem 0; overflow-wrap:anywhere; min-width:0 }
+.proof-reference > a { display:block; margin:.5rem 0 }
+.proof-reference code { font-size:.8rem; overflow-wrap:anywhere }

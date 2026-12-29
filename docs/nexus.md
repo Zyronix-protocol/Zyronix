@@ -306,3 +306,35 @@ comparison values and grants no authority. The verifier still requires its
 own key, expected policy, subject and live Testnet state. The browser reads the
 file locally and sends no result to Nexus. The sixteen-row relation uses a
 separate native workflow.
+
+### Record evaluation evidence (migration 006)
+
+Back up the database before upgrading. The evaluation workspace now tracks
+three application states: `draft`, `proof_recorded`, and
+`certificate_referenced`. These indicate the presence of saved metadata, not
+mathematical validity, current network state or policy authorization.
+
+- Open **Proof and certificate references** on a version-pinned evaluation.
+  Explicitly select a supported public vector (BN254 four-row or BLS Atlas16).
+  The service strictly decodes the public encoding and compares both
+  commitments with the selected versions. It retains only the SHA-256 digests,
+  relation, context, evidence, metric, actor and time, never the proof file,
+  verification key or private witness. Preserve the public vector separately.
+- For Atlas16, load the saved reference and record the canonical Testnet issuer,
+  profile, certificate, subject, nonce and transaction hash from your own
+  certification output. These identifiers are user assertions. Nexus does not
+  submit transactions or check the chain. The reference is immutable.
+- Export the certificate reference for independent examination. Use the original
+  public vector and separately trusted issuer/WASM, subject and policy pins.
+  Check actual native pairing, key admission, certificate contents, revocation
+  and current policy on Stellar. A saved reference never authorizes a consumer.
+
+Endpoints under `/v1/organizations/{org}/evaluations/{id}`:
+`GET` reads the evaluation; `GET /proofs?after=...` lists references;
+`POST /proofs` accepts only `{"vector": ...}`; and
+`POST /proofs/{proof_id}/certificate` accepts the six certificate identifiers.
+Current owners and editors may write; current viewers may read. Duplicates
+return 409, and cross-organization access is unavailable. Digests use
+SHA-256 over sorted compact ASCII JSON. An existing resource version's profile
+pin, if present, must agree with the certificate reference. The SQLite
+migration preserves historic drafts and adds tenant-scoped foreign keys.

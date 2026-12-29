@@ -505,6 +505,83 @@ class NexusTest(unittest.TestCase):
         self.assertEqual(operation["operationId"], "new_model")
         self.assertFalse(spec["components"]["schemas"]["Model"]["additionalProperties"])
 
+    def test_evaluation_proof_and_certificate_references(self):
+        owner_key, viewer_key, other_key = self.keys(), self.keys(), self.keys()
+        owner, viewer, outsider = self.login(owner_key), self.login(viewer_key), self.login(other_key)
+        _, org = self.authorized(owner, "POST", "/v1/organizations", {"name": "Evidence lab"})
+        path = "/v1/organizations/" + org["id"]
+        _, project = self.authorized(owner, "POST", path + "/projects", {"name": "Atlas"})
+        fixture = Path(__file__).resolve().parents[2] / "tools/verify/fixtures/bls-v10-testnet/vector.json"
+        vector = json.loads(fixture.read_text())
+        receipt = json.loads((fixture.parents[4] / "docs/deployments/v10-testnet.json").read_text())
+        def input_record(collection, name, commitment, **extra):
+            status, record = self.authorized(owner, "POST", path + "/" + collection, {
+                "project_id": project["id"], "name": name, "description": "", "commitment_hex": commitment,
+                "onchain_contract": receipt["contract"], "onchain_profile_id": receipt["profile"], **extra})
+            self.assertEqual(status, 201, record)
+            return record
+        model = input_record("models", "Model", vector["evaluation"]["model_commitment"],
+                             model_format="bounded-binary-classifier-u8-v1")
+        benchmark = input_record("benchmarks", "Benchmark", vector["evaluation"]["benchmark_commitment"],
+                                 relation="AtlasThreshold", row_count=16)
+        _, draft = self.authorized(owner, "POST", path + "/evaluations", {
+            "project_id": project["id"], "model_id": model["id"], "model_version": 1,
+            "benchmark_id": benchmark["id"], "benchmark_version": 1})
+        target = path + "/evaluations/" + draft["id"]
+        proofs = target + "/proofs"
+        self.assertEqual(self.authorized(owner, "PUT", path + "/members/" + viewer_key.public_key,
+                                         {"role": "viewer"})[0], 200)
+        self.assertEqual(self.authorized(viewer, "GET", proofs)[1]["items"], [])
+        self.assertEqual(self.authorized(outsider, "GET", proofs)[0], 404)
+        self.assertEqual(self.authorized(viewer, "POST", proofs, {"vector": vector})[0], 403)
+        self.assertEqual(self.authorized(owner, "POST", proofs, {"vector": {**vector, "witness": "private"}})[0], 400)
+        wrong = {**vector, "evaluation": {**vector["evaluation"], "model_commitment": "0" * 64}}
+        self.assertEqual(self.authorized(owner, "POST", proofs, {"vector": wrong})[0], 409)
+        code, proof = self.authorized(owner, "POST", proofs, {"vector": vector})
+        self.assertEqual(code, 201, proof)
+        self.assertEqual(proof["evidence_hex"], vector["evaluation"]["evidence"])
+        self.assertEqual(proof["metric"], 12)
+        self.assertIsNone(proof["certificate_id"])
+        self.assertEqual(self.authorized(owner, "POST", proofs, {"vector": vector})[0], 409)
+        self.assertEqual(self.authorized(viewer, "GET", target)[1]["state"], "proof_recorded")
+        certificate = proofs + "/" + proof["proof_id"] + "/certificate"
+        fields = dict(issuer=receipt["contract"], profile_id=receipt["profile"], certificate_id=receipt["certificate"],
+                      subject=receipt["source"], nonce_hex=receipt["nonce"], transaction_hash=receipt["transactions"]["certify"]["hash"])
+        self.assertEqual(self.authorized(viewer, "POST", certificate, fields)[0], 403)
+        self.assertEqual(self.authorized(outsider, "POST", certificate, fields)[0], 404)
+        self.assertEqual(self.authorized(owner, "POST", certificate, {**fields, "profile_id": "0" * 64})[0], 409)
+        self.assertEqual(self.authorized(owner, "POST", certificate, {**fields, "verified": True})[0], 400)
+        code, stored = self.authorized(owner, "POST", certificate, fields)
+        self.assertEqual(code, 201, stored)
+        self.assertEqual(stored["certificate_id"], receipt["certificate"])
+        self.assertEqual(self.authorized(owner, "POST", certificate, fields)[0], 409)
+        self.assertEqual(self.authorized(viewer, "GET", target)[1]["state"], "certificate_referenced")
+        self.assertEqual(self.authorized(viewer, "GET", proofs)[1]["items"], [stored])
+        self.assertEqual(self.authorized(owner, "GET", proofs + "?after=" + proof["proof_id"])[1]["items"], [])
+        with self.app.store.transaction() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM evaluation_proofs").fetchone()[0], 1)
+            self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
+            self.assertNotIn("vector", [row[1] for row in db.execute("PRAGMA table_info(evaluation_proofs)")])
+        actions = [row["action"] for row in self.authorized(owner, "GET", path + "/audit")[1]["items"]]
+        self.assertIn("evaluation.proof_recorded", actions)
+        self.assertIn("evaluation.certificate_referenced", actions)
+        # Restart the service and read the same immutable metadata.
+        restarted = Nexus(self.db_path, self.origin, clock=lambda: self.now)
+        with restarted.store.transaction() as db:
+            self.assertEqual(db.execute("SELECT certificate_id FROM evaluation_certificates").fetchone()[0], receipt["certificate"])
+        # Online backup/isolated restore must preserve references and invalidate credentials.
+        from services.nexus.ops import backup_database, restore_database
+        backup = self.db_path.with_name("evidence-backup.db")
+        restored_path = self.db_path.with_name("evidence-restored.db")
+        backup_database(self.db_path, backup)
+        restore_database(backup, restored_path, origin=self.origin, now=self.now)
+        restored = Nexus(restored_path, self.origin, clock=lambda: self.now)
+        with restored.store.transaction() as db:
+            self.assertEqual(db.execute("SELECT certificate_id FROM evaluation_certificates").fetchone()[0], receipt["certificate"])
+            self.assertEqual(db.execute("SELECT proof_id FROM evaluation_proofs").fetchone()[0], proof["proof_id"])
+            self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
+            self.assertEqual(db.execute("SELECT count(*) FROM sessions").fetchone()[0], 0)
+
     def test_concurrent_agent_version_update_preserves_history(self):
         key = self.keys()
         owner = self.login(key)
@@ -544,7 +621,7 @@ class NexusTest(unittest.TestCase):
             self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 1)
         migrated = Nexus(legacy, self.origin)
         with migrated.store.transaction() as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 5)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 6)
             self.assertEqual(db.execute("SELECT auth_epoch FROM deployment WHERE singleton = 1").fetchone()[0], 1)
             self.assertEqual(db.execute("SELECT name FROM projects").fetchone()[0], "Legacy Project")
             self.assertEqual(db.execute("SELECT account FROM memberships").fetchone()[0], key.public_key)

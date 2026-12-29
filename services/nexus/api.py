@@ -76,6 +76,11 @@ ROUTES = (
     Route("GET", "/v1/organizations/{org}/evaluations", "list_evaluations", paginated=True),
     Route("POST", "/v1/organizations/{org}/evaluations", "new_evaluation", 201,
           body=("project_id", "model_id", "model_version", "benchmark_id", "benchmark_version")),
+    Route("GET", "/v1/organizations/{org}/evaluations/{evaluation_id}", "evaluation"),
+    Route("GET", "/v1/organizations/{org}/evaluations/{evaluation_id}/proofs", "proof_references", paginated=True),
+    Route("POST", "/v1/organizations/{org}/evaluations/{evaluation_id}/proofs", "record_proof", 201, body=("vector",)),
+    Route("POST", "/v1/organizations/{org}/evaluations/{evaluation_id}/proofs/{proof_id}/certificate", "record_certificate", 201,
+          body=("issuer", "profile_id", "certificate_id", "subject", "nonce_hex", "transaction_hash")),
     Route("GET", "/v1/organizations/{org}/agents", "list_agents", paginated=True),
     Route("POST", "/v1/organizations/{org}/agents", "new_agent", 201,
           body=("name", "description", "declared_runtime_account")),
@@ -92,7 +97,7 @@ ROUTES = (
 PARAMS = {
     "org": tenants.ID_PATTERN, "project_id": tenants.ID_PATTERN,
     "agent_id": tenants.ID_PATTERN, "model_id": tenants.ID_PATTERN,
-    "benchmark_id": tenants.ID_PATTERN, "account": r"G[A-Z2-7]{55}",
+    "benchmark_id": tenants.ID_PATTERN, "evaluation_id": tenants.ID_PATTERN, "proof_id": r"[0-9a-f]{64}", "account": r"G[A-Z2-7]{55}",
 }
 MATCHERS = tuple(
     (route, re.compile(re.sub(r"\{(\w+)\}", lambda m: f"(?P<{m[1]}>{PARAMS[m[1]]})", route.path)))
@@ -276,7 +281,7 @@ class Nexus:
                 for table in (
                     "challenges", "sessions", "organizations", "memberships", "projects", "audit_events",
                     "agent_heads", "agent_versions", "model_heads", "model_versions",
-                    "benchmark_heads", "benchmark_versions", "evaluations",
+                    "benchmark_heads", "benchmark_versions", "evaluations", "evaluation_proofs", "evaluation_certificates",
                 ):
                     db.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone()
             return {"ready": True, "network_id": auth.NETWORK_ID}
@@ -456,6 +461,20 @@ class Context:
     def new_evaluation(self, org, project_id, model_id, model_version, benchmark_id, benchmark_version):
         return resources.create_evaluation(self.db, self.now, org, self.actor, project_id,
                                            model_id, model_version, benchmark_id, benchmark_version)
+
+    def evaluation(self, org, evaluation_id):
+        return resources.evaluation(self.db, org, self.actor, evaluation_id)
+
+    def proof_references(self, org, evaluation_id, after):
+        return resources.proof_references(self.db, org, self.actor, evaluation_id, after)
+
+    def record_proof(self, org, evaluation_id, vector):
+        return resources.record_proof(self.db, self.now, org, self.actor, evaluation_id, vector)
+
+    def record_certificate(self, org, evaluation_id, proof_id, issuer, profile_id, certificate_id,
+                           subject, nonce_hex, transaction_hash):
+        return resources.record_certificate(self.db, self.now, org, self.actor, evaluation_id, proof_id,
+                                            issuer, profile_id, certificate_id, subject, nonce_hex, transaction_hash)
 
     def list_agents(self, org, after):
         return agents.agents(self.db, org, self.actor, after)

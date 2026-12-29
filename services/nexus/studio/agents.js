@@ -6,7 +6,7 @@ let generation = 0;
 function clearContext() {
   el('draft').hidden = true;
   el('project-overview').hidden = true;
-  for (const id of ['metric-models', 'metric-benchmarks', 'metric-drafts', 'metric-ready']) el(id).textContent = '';
+  for (const id of ['metric-models', 'metric-benchmarks', 'metric-drafts', 'metric-ready', 'metric-proofs', 'metric-certs']) el(id).textContent = '';
   for (const id of ['draft-model', 'draft-benchmark', 'drafts', 'draft-help']) el(id).replaceChildren();
   membership = null;
   for (const id of ['records', 'models', 'benchmarks', 'members', 'events']) el(id).replaceChildren();
@@ -204,7 +204,9 @@ async function refresh() {
   const selectedDrafts = evaluations.filter(item => item.project_id === projectId);
   el('metric-models').textContent = selectedModels.filter(item => item.archived_at === null).length;
   el('metric-benchmarks').textContent = selectedBenchmarks.filter(item => item.archived_at === null).length;
-  el('metric-drafts').textContent = selectedDrafts.length;
+  el('metric-drafts').textContent = selectedDrafts.filter(item => item.state === 'draft').length;
+  el('metric-proofs').textContent = selectedDrafts.filter(item => item.state !== 'draft').length;
+  el('metric-certs').textContent = selectedDrafts.filter(item => item.state === 'certificate_referenced').length;
   el('metric-ready').textContent = selectedDrafts.filter(item => item.model_commitment && item.benchmark_commitment).length;
   el('project-overview').hidden = false;
   showDrafts(selectedModels, selectedBenchmarks, selectedDrafts, roleCanWrite);
@@ -239,7 +241,9 @@ function showDrafts(models, benchmarks, drafts, canWrite) {
     title.textContent = draft.model_name + ' · v' + draft.model_version + ' · ' +
       draft.benchmark_name + ' · v' + draft.benchmark_version;
     const status = document.createElement('p');
-    status.textContent = 'Draft · ' + draft.relation + ' · ' + draft.row_count + ' rows · Proof and certification pending';
+    status.textContent = ({draft: 'Draft', proof_recorded: 'Public proof reference recorded',
+      certificate_referenced: 'Certificate reference saved (not live verified)'})[draft.state] +
+      ' · ' + draft.relation + ' · ' + draft.row_count + ' rows';
     const id = document.createElement('code');
     id.textContent = draft.id;
     card.append(title, status, id);
@@ -278,8 +282,158 @@ function showDrafts(models, benchmarks, drafts, canWrite) {
         : 'Open Proof Studio and attach this file before generating or importing a proof. It includes the draft ID, relation and both public commitments.';
     }
     card.append(help);
+    if ((atlas || reference) && draft.model_commitment && draft.benchmark_commitment) {
+      mountEvaluationEvidence(card, draft, canWrite);
+    }
     el('drafts').append(card);
   }
+}
+
+function downloadJson(name, payload) {
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+}
+
+function exactKeys(value, expected) {
+  return value && typeof value === 'object' && !Array.isArray(value) &&
+    Object.keys(value).length === expected.length && expected.every(key => Object.hasOwn(value, key));
+}
+
+// Reject non-public shapes locally before sending the compact vector to Nexus.
+function publicVector(value, draft) {
+  const atlas = draft.relation === 'AtlasThreshold';
+  const relation = atlas ? 'atlas16-bls12-381-threshold-v1' : 'bn254-reference-exact-v1';
+  const metric = atlas ? 'minimum_correct' : 'score';
+  const width = atlas ? 96 : 64;
+  const hex = (v, n) => typeof v === 'string' && v.length === n && /^[0-9a-f]+$/.test(v);
+  if (!exactKeys(value, ['curve', 'relation', 'key', 'evaluation']) ||
+      value.relation !== relation || value.curve !== (atlas ? 'bls12-381' : 'bn254') ||
+      !exactKeys(value.key, ['alpha', 'beta', 'gamma', 'delta', 'ic']) ||
+      !exactKeys(value.evaluation, ['model_commitment', 'benchmark_commitment', 'context', metric, 'evidence', 'proof']) ||
+      !exactKeys(value.evaluation.proof, ['a', 'b', 'c']) ||
+      !Array.isArray(value.key.ic) || value.key.ic.length !== 6 ||
+      ![value.key.alpha, ...value.key.ic, value.evaluation.proof.a, value.evaluation.proof.c].every(v => hex(v, width * 2)) ||
+      ![value.key.beta, value.key.gamma, value.key.delta, value.evaluation.proof.b].every(v => hex(v, width * 4)) ||
+      !['model_commitment', 'benchmark_commitment', 'context', 'evidence'].every(k => hex(value.evaluation[k], 64)) ||
+      !Number.isInteger(value.evaluation[metric]) || value.evaluation[metric] < (atlas ? 1 : 0) ||
+      value.evaluation[metric] > (atlas ? 16 : 4)) {
+    throw Error('Choose only the supported public vector JSON, without private witness fields.');
+  }
+  if (value.evaluation.model_commitment !== draft.model_commitment ||
+      value.evaluation.benchmark_commitment !== draft.benchmark_commitment) {
+    throw Error('Both public commitments must match this evaluation.');
+  }
+  return value;
+}
+
+function mountEvaluationEvidence(card, draft, canWrite) {
+  const path = organizationPath() + '/evaluations/' + draft.id + '/proofs';
+  const details = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = 'Proof and certificate references';
+  details.append(summary);
+  const note = document.createElement('p');
+  note.textContent = 'Nexus stores public digests and identifiers, not proof files. Saved references are not mathematical, ledger or authorization checks.';
+  details.append(note);
+  if (canWrite) {
+    const form = document.createElement('form');
+    form.className = 'form-stack';
+    const label = document.createElement('label');
+    label.textContent = 'Public vector JSON (sent to Nexus)';
+    const file = document.createElement('input');
+    file.type = 'file'; file.accept = '.json,application/json'; file.required = true;
+    file.name = 'public_vector';
+    label.append(file);
+    const submitProof = document.createElement('button');
+    submitProof.textContent = 'Record public proof reference';
+    form.append(label, submitProof);
+    form.onsubmit = event => {
+      event.preventDefault();
+      run(async () => {
+        const selected = file.files[0];
+        if (!selected?.size || selected.size > 128 * 1024) throw Error('Choose a public vector JSON up to 128 KiB.');
+        const vector = publicVector(JSON.parse(await selected.text()), draft);
+        await api(path, {vector});
+        await refresh();
+        return 'Public proof reference saved. No mathematical verification established.';
+      });
+    };
+    details.append(form);
+  }
+  const load = document.createElement('button');
+  load.type = 'button'; load.className = 'quiet'; load.textContent = 'Load saved references';
+  const list = document.createElement('div');
+  load.onclick = () => run(async () => {
+    list.replaceChildren();
+    const proofs = await collection(path);
+    if (!proofs.length) list.textContent = 'No saved references.';
+    for (const proof of proofs) {
+      const row = document.createElement('article');
+      row.className = 'panel proof-reference';
+      const title = document.createElement('h4');
+      title.textContent = 'Public proof digest (SHA-256)';
+      const digest = document.createElement('code');
+      digest.textContent = proof.proof_id;
+      const metric = document.createElement('p');
+      metric.textContent = 'Recorded metric · ' + proof.metric + ' / ' + draft.row_count + ' · Encoding and commitments checked only';
+      row.append(title, digest, metric);
+      if (proof.certificate_id) {
+        const certificate = document.createElement('p');
+        certificate.textContent = 'Saved Testnet certificate reference · ' + proof.certificate_id + ' · Current status unknown';
+        const transaction = document.createElement('a');
+        transaction.href = 'https://stellar.expert/explorer/testnet/tx/' + proof.transaction_hash;
+        transaction.target = '_blank'; transaction.rel = 'noopener noreferrer';
+        transaction.textContent = 'Inspect referenced transaction';
+        const exportButton = document.createElement('button');
+        exportButton.type = 'button'; exportButton.className = 'quiet';
+        exportButton.textContent = 'Download certificate reference';
+        exportButton.onclick = () => downloadJson('nexus-certificate-' + draft.id + '.json', {
+          format: 'nexus-certificate-reference-v1', draft_id: draft.id, relation: proof.relation,
+          model_commitment: draft.model_commitment, benchmark_commitment: draft.benchmark_commitment,
+          proof_sha256: proof.proof_id, key_sha256: proof.key_sha256, context: proof.context_hex,
+          evidence: proof.evidence_hex, metric: proof.metric, issuer: proof.issuer, profile: proof.profile_id,
+          certificate: proof.certificate_id, subject: proof.subject, nonce: proof.nonce_hex,
+          transaction_hash: proof.transaction_hash,
+        });
+        row.append(certificate, transaction, exportButton);
+      } else if (canWrite && proof.relation === 'atlas16-bls12-381-threshold-v1') {
+        const form = document.createElement('form');
+        form.className = 'form-stack certificate-reference-form';
+        for (const [name, text, pattern, length] of [
+          ['issuer', 'Testnet issuer contract', 'C[A-Z2-7]{55}', 56],
+          ['profile_id', 'Profile ID', '[0-9a-f]{64}', 64],
+          ['certificate_id', 'Certificate ID', '[0-9a-f]{64}', 64],
+          ['subject', 'Certificate subject', '[GC][A-Z2-7]{55}', 56],
+          ['nonce_hex', 'Certification nonce', '[0-9a-f]{64}', 64],
+          ['transaction_hash', 'Certification transaction hash', '[0-9a-f]{64}', 64],
+        ]) {
+          const label = document.createElement('label'); label.textContent = text;
+          const field = document.createElement('input');
+          field.name = name; field.required = true; field.pattern = pattern; field.maxLength = length;
+          field.autocomplete = 'off'; field.spellcheck = false; label.append(field); form.append(label);
+        }
+        const submit = document.createElement('button');
+        submit.textContent = 'Save certificate reference';
+        form.append(submit);
+        form.onsubmit = event => {
+          event.preventDefault();
+          run(async () => {
+            await api(path + '/' + proof.proof_id + '/certificate', Object.fromEntries(new FormData(form)));
+            await refresh();
+            return 'Certificate reference saved. Check live chain state independently.';
+          });
+        };
+        row.append(form);
+      }
+      list.append(row);
+    }
+    return proofs.length + ' proof references loaded.';
+  });
+  details.append(load, list); card.append(details);
 }
 
 submit('draft', async () => {

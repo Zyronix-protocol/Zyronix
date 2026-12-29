@@ -2,6 +2,8 @@
 
 ## Unreleased — V10 evaluation workflow
 
+- Added durable Nexus public proof and Atlas16 certificate references, strict SDK encoding and commitment checks, tenant-scoped migration 006, audit events, workspace evidence export and lifecycle tests. References do not establish mathematical validity, on-chain issuance or authorization.
+
 - Added project-scoped live Nexus record counts and Atlas16 draft comparison export and local Core V2 public-vector inspection. These checks establish no on-chain authority.
 
 ## Unreleased — V9 public product surfaces

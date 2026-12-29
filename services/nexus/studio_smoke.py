@@ -52,7 +52,7 @@ def exercise(browser, origin, width):
     page.click('#draft button')
     expect(page.locator('#drafts article')).to_contain_text('Synthetic model · v1')
     with page.expect_download() as download:
-        page.click('#drafts button')
+        page.get_by_role('button', name='Download comparison file').click()
     comparison = json.loads(download.value.path().read_text())
     assert comparison == {
         "format": "nexus-commitments-v1", "draft_id": page.inner_text('#drafts code'),
@@ -83,11 +83,37 @@ def exercise(browser, origin, width):
     expect(page.locator('#metric-ready')).to_have_text('2')
     atlas = page.locator('#drafts article').filter(has_text='AtlasThreshold')
     with page.expect_download() as download:
-        atlas.locator('button').click()
+        atlas.get_by_role('button', name='Download comparison file').click()
     assert json.loads(download.value.path().read_text()) == {
         "format": "nexus-commitments-v1", "draft_id": atlas.locator('code').inner_text(),
         "relation": "AtlasThreshold", "model_commitment": evaluation["model_commitment"], "benchmark_commitment": evaluation["benchmark_commitment"],
     }
+    # Save the public vector reference and attach the historical, revoked Testnet receipt.
+    atlas.get_by_text('Proof and certificate references').click()
+    atlas.locator('[name=public_vector]').set_input_files('tools/verify/fixtures/bls-v10-testnet/vector.json')
+    atlas.get_by_role('button', name='Record public proof reference').click()
+    expect(page.locator('#notice')).to_contain_text('Public proof reference saved.')
+    expect(page.locator('#metric-drafts')).to_have_text('1')
+    atlas.get_by_text('Proof and certificate references').click()
+    atlas.get_by_role('button', name='Load saved references').click()
+    receipt = json.loads(Path('docs/deployments/v10-testnet.json').read_text())
+    for name, value in {
+        'issuer': receipt['contract'], 'profile_id': receipt['profile'],
+        'certificate_id': receipt['certificate'], 'subject': receipt['source'],
+        'nonce_hex': receipt['nonce'], 'transaction_hash': receipt['transactions']['certify']['hash'],
+    }.items():
+        atlas.locator(f'[name={name}]').fill(value)
+    atlas.get_by_role('button', name='Save certificate reference').click()
+    expect(page.locator('#notice')).to_contain_text('Certificate reference saved.')
+    atlas.get_by_text('Proof and certificate references').click()
+    atlas.get_by_role('button', name='Load saved references').click()
+    expect(atlas).to_contain_text('Current status unknown')
+    with page.expect_download() as download:
+        atlas.get_by_role('button', name='Download certificate reference').click()
+    reference = json.loads(download.value.path().read_text())
+    assert reference['format'] == 'nexus-certificate-reference-v1'
+    assert reference['certificate'] == receipt['certificate']
+    assert reference['metric'] == evaluation['minimum_correct']
     model_card = page.locator('#models .resource-card').filter(has_text='Synthetic model')
     model_card.get_by_text('View versions').click()
     expect(model_card.locator('.version-history li')).to_have_count(1)
@@ -114,12 +140,15 @@ def exercise(browser, origin, width):
     page.fill('#grant [name=member]', editor)
     page.click('#grant button')
     member = page.locator('#members li').filter(has_text=editor)
+    expect(page.locator('#notice')).to_have_text('Membership saved.')
     expect(member).to_contain_text('viewer')
     member.locator('button').click()
+    expect(page.locator('#notice')).to_have_text('Access revoked.')
     expect(member).to_contain_text('Revoked')
     page.fill('#grant [name=member]', editor)
     page.select_option('#grant [name=role]', 'editor')
     page.click('#grant button')
+    expect(page.locator('#notice')).to_have_text('Membership saved.')
     expect(member).to_contain_text('editor')
     page.click('#audit summary')
     expect(page.locator('#events')).to_contain_text('membership.revoked')

@@ -17,8 +17,8 @@
 <div class="account-bar"><span>Signed in as <code id="account"></code></span><button id="logout" class="quiet">Sign out</button></div>
 <section id="organization" class="panel"><div class="section-head"><div><p class="eyebrow">TENANT CONTEXT</p><h2>Organization and project</h2></div></div><div class="form-grid"><label>Organization membership<select id="org"></select></label><label>Current project<select id="project"></select></label></div><div class="form-grid"><form id="newOrg"><label>New organization<input name="title" maxlength="100" required></label><button>Create organization</button></form><form id="newProject"><label>New project<input name="title" maxlength="100" required></label><button>Create project</button></form></div></section>
 <section id="project-overview" class="panel" hidden>
-  <h2>Project overview</h2><p>Counts are loaded from the selected project in the authenticated Nexus session. Certificates and verified proofs are not counted here.</p>
-  <dl class="project-metrics"><div><dt>Active models</dt><dd id="metric-models"></dd></div><div><dt>Active benchmarks</dt><dd id="metric-benchmarks"></dd></div><div><dt>Evaluation drafts</dt><dd id="metric-drafts"></dd></div><div><dt>Drafts with both commitments</dt><dd id="metric-ready"></dd></div></dl>
+  <h2>Project overview</h2><p>Counts are loaded from the selected project in the authenticated Nexus session. Counts of saved references do not establish proof validity or current certificate status.</p>
+  <dl class="project-metrics"><div><dt>Active models</dt><dd id="metric-models"></dd></div><div><dt>Active benchmarks</dt><dd id="metric-benchmarks"></dd></div><div><dt>Evaluation drafts</dt><dd id="metric-drafts"></dd></div><div><dt>Evaluations with both commitments</dt><dd id="metric-ready"></dd></div><div><dt>Evaluations with proof references</dt><dd id="metric-proofs"></dd></div><div><dt>Evaluations with certificate references</dt><dd id="metric-certs"></dd></div></dl>
 </section>
 <section id="access" class="panel" hidden>
   <h2>Members and audit</h2>

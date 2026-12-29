@@ -21,6 +21,7 @@ REQUIRED_TABLES = (
     "deployment", "challenges", "sessions", "organizations",
     "memberships", "projects", "audit_events", "agent_heads", "agent_versions",
     "model_heads", "model_versions", "benchmark_heads", "benchmark_versions", "evaluations",
+    "evaluation_proofs", "evaluation_certificates",
 )
 
 

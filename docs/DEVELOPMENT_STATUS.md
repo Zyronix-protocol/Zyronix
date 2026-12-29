@@ -1,5 +1,13 @@
 # Development status — December 29, 2026
 
+## V10 durable evaluation references
+
+Nexus records immutable public-vector digests and Atlas16 certificate references
+against exact model and benchmark versions. The authenticated workspace lists
+these records and exports their identifiers for independent live verification.
+Only public metadata is retained; encoding and commitment checks do not establish
+proof validity, certificate authenticity or current policy authorization.
+
 ## V10 initial evaluation workflow
 
 A fresh synthetic Atlas16 BLS12-381 run on Stellar Testnet from clean source

@@ -1,2 +1,5 @@
 # Same exact direct pin as sdk/python/pyproject.toml.
 stellar-sdk==17.0.1
+
+# Install the repository SDK for strict public-vector decoding. Run pip from repo root.
+./sdk/python

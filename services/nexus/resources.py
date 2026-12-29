@@ -221,7 +221,13 @@ def archive_benchmark(db, now, org, actor, benchmark_id):
 EVALUATION_SELECT = """
     SELECT e.*, m.name AS model_name, b.name AS benchmark_name, b.relation, b.row_count,
            m.commitment_hex AS model_commitment, b.commitment_hex AS benchmark_commitment,
-           'draft' AS state
+           CASE
+             WHEN EXISTS (SELECT 1 FROM evaluation_certificates c WHERE c.organization_id=e.organization_id AND c.evaluation_id=e.id)
+               THEN 'certificate_referenced'
+             WHEN EXISTS (SELECT 1 FROM evaluation_proofs p WHERE p.organization_id=e.organization_id AND p.evaluation_id=e.id)
+               THEN 'proof_recorded'
+             ELSE 'draft'
+           END AS state
     FROM evaluations e
     JOIN model_versions m ON m.organization_id=e.organization_id
         AND m.model_id=e.model_id AND m.version=e.model_version
@@ -262,3 +268,105 @@ def create_evaluation(db, now, org, actor, project_id, model_id, model_version,
         raise ApiError(409, "duplicate_evaluation", "This version pair already has an evaluation")
     audit(db, now, actor, "evaluation.created", org=org, target=ident)
     return dict(db.execute(EVALUATION_SELECT + " AND e.id=?", (org, ident)).fetchone())
+
+
+# Evidence references are durable application metadata. Neither a structural
+# proof inspection nor a referenced certificate establishes mathematical validity,
+# key admission, issuance, revocation status or authorization.
+def evaluation(db, org, actor, evaluation_id, write=False):
+    require_role(db, org, actor, ("owner", "editor") if write else ())
+    row = db.execute(EVALUATION_SELECT + " AND e.id=?", (org, evaluation_id)).fetchone()
+    if row is None:
+        raise ApiError(404, "evaluation_not_found", "Evaluation is unavailable")
+    return dict(row)
+
+
+PROOF_SELECT = """
+    SELECT p.*, c.issuer, c.profile_id, c.certificate_id, c.subject, c.nonce_hex,
+           c.transaction_hash, c.recorded_by AS certificate_recorded_by,
+           c.recorded_at AS certificate_recorded_at
+    FROM evaluation_proofs p LEFT JOIN evaluation_certificates c
+      ON c.organization_id=p.organization_id AND c.evaluation_id=p.evaluation_id AND c.proof_id=p.proof_id
+    WHERE p.organization_id=? AND p.evaluation_id=?
+"""
+
+
+def proof_references(db, org, actor, evaluation_id, after):
+    evaluation(db, org, actor, evaluation_id)
+    return page(db, PROOF_SELECT + " AND p.proof_id>? ORDER BY p.proof_id LIMIT ?",
+                (org, evaluation_id), after, "proof_id", r"[0-9a-f]{64}")
+
+
+def proof_reference(db, org, evaluation_id, proof_id):
+    row = db.execute(PROOF_SELECT + " AND p.proof_id=?", (org, evaluation_id, proof_id)).fetchone()
+    if row is None:
+        raise ApiError(404, "proof_not_found", "Proof reference is unavailable")
+    return dict(row)
+
+
+def public_digest(value):
+    import hashlib
+    import json
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"),
+                                     ensure_ascii=True).encode("ascii")).hexdigest()
+
+
+def record_proof(db, now, org, actor, evaluation_id, vector):
+    draft = evaluation(db, org, actor, evaluation_id, write=True)
+    expected = {"ReferenceExact": "bn254-reference-exact-v1",
+                "AtlasThreshold": "atlas16-bls12-381-threshold-v1"}[draft["relation"]]
+    # Use the maintained strict SDK decoder; only the public vector is accepted.
+    from zyronix.artifacts import inspect_public_proof
+    try:
+        checked = inspect_public_proof(vector, expected)
+    except (ValueError, TypeError, KeyError):
+        raise ApiError(400, "invalid_public_vector", "Public vector does not match the supported evaluation relation or encoding") from None
+    model, benchmark, context, metric, evidence = checked["publicInputs"]
+    if (draft["model_commitment"], draft["benchmark_commitment"]) != (model, benchmark):
+        raise ApiError(409, "commitments_differ", "Public vector commitments must match both selected versions")
+    proof_id = public_digest(vector)
+    result = db.execute(
+        "INSERT INTO evaluation_proofs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        " ON CONFLICT (organization_id, evaluation_id, proof_id) DO NOTHING",
+        (org, evaluation_id, proof_id, expected, context, evidence, int(metric, 16),
+         public_digest(vector["key"]), actor, now),
+    )
+    if not result.rowcount:
+        raise ApiError(409, "duplicate_proof_reference", "This public proof vector is already recorded")
+    audit(db, now, actor, "evaluation.proof_recorded", org=org, target=evaluation_id)
+    return proof_reference(db, org, evaluation_id, proof_id)
+
+
+def record_certificate(db, now, org, actor, evaluation_id, proof_id, issuer, profile_id,
+                       certificate_id, subject, nonce_hex, transaction_hash):
+    draft = evaluation(db, org, actor, evaluation_id, write=True)
+    proof = proof_reference(db, org, evaluation_id, proof_id)
+    # Only Core V2 Atlas16 references have the matching BLS live-check workflow.
+    if proof["relation"] != "atlas16-bls12-381-threshold-v1":
+        raise ApiError(400, "unsupported_certificate_reference", "Certificate references currently support Core V2 Atlas16")
+    if (not isinstance(issuer, str) or not StrKey.is_valid_contract(issuer)
+            or not isinstance(subject, str)
+            or not (StrKey.is_valid_ed25519_public_key(subject) or StrKey.is_valid_contract(subject))
+            or any(not isinstance(v, str) or not re.fullmatch(r"[0-9a-f]{64}", v)
+                   for v in (profile_id, certificate_id, nonce_hex, transaction_hash))):
+        raise ApiError(400, "invalid_certificate_reference", "Supply canonical Testnet issuer, subject and 32-byte identifiers")
+    pins = db.execute("""
+        SELECT m.onchain_contract, m.onchain_profile_id, b.onchain_contract, b.onchain_profile_id
+        FROM evaluations e
+        JOIN model_versions m ON m.organization_id=e.organization_id AND m.model_id=e.model_id AND m.version=e.model_version
+        JOIN benchmark_versions b ON b.organization_id=e.organization_id AND b.benchmark_id=e.benchmark_id AND b.version=e.benchmark_version
+        WHERE e.organization_id=? AND e.id=?
+    """, (org, draft["id"])).fetchone()
+    if any(contract is not None and (contract, profile) != (issuer, profile_id)
+           for contract, profile in ((pins[0], pins[1]), (pins[2], pins[3]))):
+        raise ApiError(409, "profile_reference_conflict", "Certificate reference conflicts with the selected version's profile reference")
+    result = db.execute(
+        "INSERT INTO evaluation_certificates VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        " ON CONFLICT DO NOTHING",
+        (org, evaluation_id, proof_id, issuer, profile_id, certificate_id, subject, nonce_hex,
+         transaction_hash, actor, now),
+    )
+    if not result.rowcount:
+        raise ApiError(409, "duplicate_certificate_reference", "This proof or certificate already has a reference")
+    audit(db, now, actor, "evaluation.certificate_referenced", org=org, target=evaluation_id)
+    return proof_reference(db, org, evaluation_id, proof_id)
