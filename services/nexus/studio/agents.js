@@ -7,7 +7,7 @@ function clearSession() {
   generation++;
   clearTimeout(expiry);
   session = challenge = membership = null;
-  for (const id of ['account', 'message', 'org', 'records']) el(id).replaceChildren();
+  for (const id of ['account', 'message', 'org', 'project', 'records', 'models', 'benchmarks']) el(id).replaceChildren();
   for (const form of document.forms) form.reset();
   el('workspace').hidden = el('exchange').hidden = true;
   el('login').hidden = false;
@@ -29,7 +29,7 @@ async function api(path, body, method = 'POST') {
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) clearSession();
     if (response.status === 401 && path === '/v1/session') return null;
-    if (response.status === 404 || data.error.code === 'agent_version_conflict') {
+    if (response.status === 404 || /^(agent|model|benchmark)_version_conflict$/.test(data.error.code)) {
       el('records').replaceChildren();
       throw Error(data.error.message + ' Refresh to load current records.');
     }
@@ -101,17 +101,124 @@ async function memberships(selected) {
 }
 
 async function refresh() {
-  el('records').replaceChildren();
+  for (const id of ['records', 'models', 'benchmarks']) el(id).replaceChildren();
   el('register').reset();
-  el('registry').hidden = true;
+  el('editor').hidden = true;
+  el('resource-editor').hidden = true;
+  el('newProject').hidden = true;
   if (!el('org').value) return;
   const path = orgs + '/' + el('org').value;
   membership = await api(path);
-  const records = await collection(path + '/agents');
-  el('editor').hidden = !['owner', 'editor'].includes(membership.role);
-  el('registry').hidden = false;
-  if (!records.length) el('records').textContent = 'No agents registered yet.';
-  for (const record of records) render(record, path + '/agents/' + record.agent_id);
+  const roleCanWrite = ['owner', 'editor'].includes(membership.role);
+  const projects = await collection(path + '/projects');
+  const previous = el('project').value;
+  el('project').replaceChildren(...projects.map(item => new Option(item.name + ' · ' + item.id, item.id)));
+  if (projects.some(item => item.id === previous)) el('project').value = previous;
+  const projectId = el('project').value;
+  el('newProject').hidden = !roleCanWrite;
+  el('resource-editor').hidden = !roleCanWrite || !projectId;
+  el('editor').hidden = !roleCanWrite || !projectId;
+  if (!projects.length) {
+    el('project').add(new Option('Create a project to begin', ''));
+    el('records').textContent = 'Create a project before adding model, benchmark or agent metadata.';
+    return;
+  }
+  const [agents, models, benchmarks] = await Promise.all([
+    collection(path + '/agents'), collection(path + '/models'), collection(path + '/benchmarks'),
+  ]);
+  const selectedModels = models.filter(item => item.project_id === projectId);
+  const selectedBenchmarks = benchmarks.filter(item => item.project_id === projectId);
+  if (!selectedModels.length) el('models').textContent = 'No model records in this project.';
+  for (const item of selectedModels) renderResource(item, 'model', path);
+  if (!selectedBenchmarks.length) el('benchmarks').textContent = 'No benchmark records in this project.';
+  for (const item of selectedBenchmarks) renderResource(item, 'benchmark', path);
+  if (!agents.length) el('records').textContent = 'No agent records in this organization.';
+  for (const item of agents) render(item, path + '/agents/' + item.agent_id);
+}
+
+function optional(value) { return value.trim() || null; }
+
+function renderResource(record, kind, orgPath) {
+  const id = record.id || record[`${kind}_id`];
+  const path = `${orgPath}/${kind === 'model' ? 'models' : 'benchmarks'}/${id}`;
+  const card = document.createElement('article');
+  card.className = 'panel resource-card';
+  const heading = document.createElement('div');
+  heading.className = 'resource-title';
+  const title = document.createElement('h4'); title.textContent = record.name;
+  const state = document.createElement('span'); state.textContent = record.archived_at ? 'Archived' : `Version ${record.version}`;
+  heading.append(title, state); card.append(heading);
+  const type = document.createElement('p');
+  type.textContent = kind === 'model' ? `Model format · ${record.model_format}` : `${record.relation} · ${record.row_count} rows`;
+  card.append(type);
+  const project = document.createElement('p'); project.textContent = `Project · ${record.project_id}`; card.append(project);
+  const description = document.createElement('p'); description.textContent = record.description || 'No description'; card.append(description);
+  const commitment = document.createElement('p'); commitment.textContent = record.commitment_hex
+    ? `Public commitment · ${record.commitment_hex}` : 'Public commitment · not recorded'; card.append(commitment);
+  const chain = document.createElement('p'); chain.textContent = record.onchain_contract
+    ? `On-chain profile reference · ${record.onchain_contract} · ${record.onchain_profile_id} (not live-verified)`
+    : 'On-chain profile reference · none'; card.append(chain);
+  const recordId = document.createElement('code'); recordId.textContent = id; card.append(recordId);
+
+  const historyButton = document.createElement('button'); historyButton.type = 'button'; historyButton.className = 'quiet';
+  historyButton.textContent = 'View versions';
+  const history = document.createElement('ol'); history.className = 'version-history';
+  historyButton.onclick = () => run(async () => {
+    history.replaceChildren();
+    const versions = await collection(path + '/versions');
+    for (const item of versions) {
+      const li = document.createElement('li');
+      const detail = kind === 'model' ? item.model_format : `${item.relation} · ${item.row_count} rows`;
+      li.textContent = `v${item.version} · ${item.name} · ${detail} · ${new Date(item.recorded_at * 1000).toISOString()} · ${item.changed_by}`;
+      history.append(li);
+    }
+    return `${versions.length} immutable versions loaded.`;
+  });
+  card.append(historyButton, history);
+  if (!record.archived_at && ['owner', 'editor'].includes(membership.role)) {
+    const details = document.createElement('details');
+    const summary = document.createElement('summary'); summary.textContent = 'Create next immutable version'; details.append(summary);
+    const form = document.createElement('form'); form.className = 'form-stack';
+    const fields = [['name', 'Name', 100, true], ['description', 'Description', 240, false],
+      ['commitment_hex', 'Public commitment · 64 lowercase hex', 64, false],
+      ['onchain_contract', 'Optional contract address', 56, false],
+      ['onchain_profile_id', 'Optional profile ID · 64 lowercase hex', 64, false]];
+    for (const [name, label, maxLength, required] of fields) {
+      const wrapper = document.createElement('label'); wrapper.textContent = label;
+      const input = document.createElement('input'); input.name = name; input.maxLength = maxLength; input.required = required; input.autocomplete = 'off';
+      if (name === 'commitment_hex' || name === 'onchain_profile_id') input.pattern = '[0-9a-f]{64}';
+      wrapper.append(input); form.append(wrapper);
+    }
+    let relation;
+    if (kind === 'benchmark') {
+      const wrapper = document.createElement('label'); wrapper.textContent = 'Supported relation';
+      relation = document.createElement('select'); relation.name = 'relation';
+      for (const [value, label] of [['ReferenceExact', 'ReferenceExact · 4 rows'], ['AtlasThreshold', 'AtlasThreshold · 16 rows']]) relation.add(new Option(label, value));
+      relation.value = record.relation; wrapper.append(relation); form.append(wrapper);
+      const count = document.createElement('input'); count.name = 'row_count'; count.type = 'hidden'; form.append(count);
+      relation.onchange = () => { count.value = relation.value === 'ReferenceExact' ? '4' : '16'; };
+      count.value = String(record.row_count);
+    }
+    const save = document.createElement('button'); save.textContent = 'Save next version'; form.append(save);
+    form.onsubmit = event => {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(form));
+      const body = { expected_version: record.version, name: data.name.trim(), description: data.description.trim(),
+        commitment_hex: optional(data.commitment_hex), onchain_contract: optional(data.onchain_contract),
+        onchain_profile_id: optional(data.onchain_profile_id) };
+      if (kind === 'model') body.model_format = record.model_format;
+      else { body.relation = data.relation; body.row_count = Number(data.row_count); }
+      run(async () => { await api(path + '/versions', body); await refresh(); return `New ${kind} version saved.`; });
+    };
+    details.append(form); card.append(details);
+    const archive = document.createElement('button'); archive.type = 'button'; archive.className = 'quiet'; archive.textContent = `Archive ${kind}`;
+    archive.onclick = () => run(async () => {
+      if (!confirm(`Archive ${kind} ${record.name}? Existing versions remain available for audit.`)) return;
+      await api(path + '/archive', {}); await refresh(); return `${kind} archived.`;
+    });
+    card.append(archive);
+  }
+  (kind === 'model' ? el('models') : el('benchmarks')).append(card);
 }
 
 function controls(card, record, path) {
@@ -221,6 +328,32 @@ submit('newOrg', async ({title}) => {
   el('newOrg').reset();
   await memberships(org.id);
 });
+submit('model-create', async fields => {
+  const projectId = el('project').value;
+  await api(orgs + '/' + el('org').value + '/models', {
+    project_id: projectId, name: fields.name.trim(), description: fields.description.trim(),
+    model_format: 'bounded-binary-classifier-u8-v1', commitment_hex: optional(fields.commitment_hex),
+    onchain_contract: optional(fields.onchain_contract), onchain_profile_id: optional(fields.onchain_profile_id),
+  });
+  el('model-create').reset(); await refresh(); return 'Model metadata saved. It has not been registered or admitted on Stellar.';
+});
+submit('benchmark-create', async fields => {
+  const projectId = el('project').value;
+  await api(orgs + '/' + el('org').value + '/benchmarks', {
+    project_id: projectId, name: fields.name.trim(), description: fields.description.trim(),
+    relation: fields.relation, row_count: Number(fields.row_count), commitment_hex: optional(fields.commitment_hex),
+    onchain_contract: optional(fields.onchain_contract), onchain_profile_id: optional(fields.onchain_profile_id),
+  });
+  el('benchmark-create').reset(); await refresh(); return 'Benchmark metadata saved. Its private rows have not left this device.';
+});
+el('benchmark-create').elements.relation.onchange = event => {
+  el('benchmark-create').elements.row_count.value = event.target.value === 'ReferenceExact' ? '4' : '16';
+};
+submit('newProject', async ({title}) => {
+  const project = await api(orgs + '/' + el('org').value + '/projects', {name: title.trim()});
+  el('newProject').reset(); await refresh(); el('project').value = project.id; await refresh();
+  return 'Project created. Add model or benchmark metadata.';
+});
 submit('register', async ({title, description, runtime}) => {
   await api(orgs + '/' + el('org').value + '/agents', {
     name: title.trim(), description: description.trim(), declared_runtime_account: runtime,
@@ -234,6 +367,7 @@ el('logout').onclick = () => run(async () => {
   return 'Signed out.';
 });
 el('org').onchange = () => run(refresh);
+el('project').onchange = () => run(refresh);
 el('reload').onclick = () => run(() => memberships(el('org').value));
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 run(async () => {

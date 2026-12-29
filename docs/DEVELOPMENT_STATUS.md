@@ -1,5 +1,25 @@
 # Development status — December 29, 2026
 
+## V9 P1 — local model and benchmark resource slice
+
+Nexus migration `004.sql` adds organization/project-scoped model and benchmark
+heads with immutable version rows, optimistic version updates, archival state,
+and same-transaction audit events. Supported metadata is bounded to the existing
+binary classifier format and the existing `ReferenceExact`/`AtlasThreshold`
+relations with their required four/sixteen row counts. Read access follows
+active organization membership; writes require owner/editor roles and a project
+belonging to that organization. Cross-tenant project references, malformed
+commitments/profile references, unsupported formats/relations, extra witness
+fields and stale version updates fail closed. The Studio now exposes project,
+model and benchmark create/version/archive workflows alongside existing agent
+management. An authenticated Playwright lifecycle covers desktop and mobile.
+
+This is application metadata only. Nexus does not receive weights, benchmark
+rows, salts or witnesses, and a record does not imply an on-chain commitment,
+admitted key, proof, certificate or policy authorization. Evaluation persistence,
+guided proof/certification lifecycle, external Nexus hosting and persistent-host
+restore acceptance remain incomplete. No protocol or contract interface changed.
+
 ## V9 P0 — public product surfaces and network evidence
 
 The public website now includes Home, How it works, Stellar, Soroban, Solutions, Privacy, Network evidence and Developers. The routes share the supplied Zyronix visual direction and responsive navigation. Existing workspace proof, wallet and contract controls remain intact. The [V9 matrix](development/V9-AUDIT.md) distinguishes implemented surfaces from hosted-resource gaps.
@@ -8,7 +28,7 @@ The Network evidence page independently pins the Core V2 issuer and gate contrac
 
 After the P0 changes: `npm run site:build` passed; website unit tests passed (10); Chromium desktop/mobile route, keyboard, reduced-motion, overflow and axe checks passed with zero automated WCAG A/AA findings across eleven routes at 390px and 1440px. Browser review also checked nine viewport widths and captured desktop/mobile screenshots in the local review artifacts. The check is automated; manual accessibility review remains outstanding. A live Testnet policy read was performed separately.
 
-No persistent Nexus or indexer host was added. Organization/project records remain local Nexus capabilities; durable model, benchmark and evaluation records, external wallet consent and independent developer acceptance remain outstanding. No contract, circuit, ABI or public input order changed. No Mainnet or production readiness claim is made.
+No persistent Nexus or indexer host was added. Application records remain local Nexus capabilities; durable evaluation execution, external wallet consent and independent developer acceptance remain outstanding. No contract, circuit, ABI or public input order changed. No Mainnet or production readiness claim is made.
 
 
 ## December 28 — V8.6 Testnet release assessment

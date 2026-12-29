@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from wsgiref.simple_server import WSGIRequestHandler, make_server
 
-from . import agents, auth, tenants
+from . import agents, auth, resources, tenants
 from .auth import ApiError
 from .limits import SignInLimit, SignInWindow
 from .store import Store, audit
@@ -57,6 +57,22 @@ ROUTES = (
     Route("POST", "/v1/organizations/{org}/projects", "new_project", 201, body=("name",)),
     Route("GET", "/v1/organizations/{org}/projects/{project_id}", "project"),
     Route("GET", "/v1/organizations/{org}/audit", "events", paginated=True),
+    Route("GET", "/v1/organizations/{org}/models", "list_models", paginated=True),
+    Route("POST", "/v1/organizations/{org}/models", "new_model", 201,
+          body=("project_id", "name", "description", "model_format", "commitment_hex", "onchain_contract", "onchain_profile_id")),
+    Route("GET", "/v1/organizations/{org}/models/{model_id}", "model"),
+    Route("GET", "/v1/organizations/{org}/models/{model_id}/versions", "model_versions", paginated=True),
+    Route("POST", "/v1/organizations/{org}/models/{model_id}/versions", "new_model_version", 201,
+          body=("expected_version", "name", "description", "model_format", "commitment_hex", "onchain_contract", "onchain_profile_id")),
+    Route("POST", "/v1/organizations/{org}/models/{model_id}/archive", "archive_model"),
+    Route("GET", "/v1/organizations/{org}/benchmarks", "list_benchmarks", paginated=True),
+    Route("POST", "/v1/organizations/{org}/benchmarks", "new_benchmark", 201,
+          body=("project_id", "name", "description", "relation", "row_count", "commitment_hex", "onchain_contract", "onchain_profile_id")),
+    Route("GET", "/v1/organizations/{org}/benchmarks/{benchmark_id}", "benchmark"),
+    Route("GET", "/v1/organizations/{org}/benchmarks/{benchmark_id}/versions", "benchmark_versions", paginated=True),
+    Route("POST", "/v1/organizations/{org}/benchmarks/{benchmark_id}/versions", "new_benchmark_version", 201,
+          body=("expected_version", "name", "description", "relation", "row_count", "commitment_hex", "onchain_contract", "onchain_profile_id")),
+    Route("POST", "/v1/organizations/{org}/benchmarks/{benchmark_id}/archive", "archive_benchmark"),
     Route("GET", "/v1/organizations/{org}/agents", "list_agents", paginated=True),
     Route("POST", "/v1/organizations/{org}/agents", "new_agent", 201,
           body=("name", "description", "declared_runtime_account")),
@@ -72,7 +88,8 @@ ROUTES = (
 )
 PARAMS = {
     "org": tenants.ID_PATTERN, "project_id": tenants.ID_PATTERN,
-    "agent_id": tenants.ID_PATTERN, "account": r"G[A-Z2-7]{55}",
+    "agent_id": tenants.ID_PATTERN, "model_id": tenants.ID_PATTERN,
+    "benchmark_id": tenants.ID_PATTERN, "account": r"G[A-Z2-7]{55}",
 }
 MATCHERS = tuple(
     (route, re.compile(re.sub(r"\{(\w+)\}", lambda m: f"(?P<{m[1]}>{PARAMS[m[1]]})", route.path)))
@@ -255,7 +272,8 @@ class Nexus:
                 # Fail closed if expected tables are unavailable.
                 for table in (
                     "challenges", "sessions", "organizations", "memberships", "projects", "audit_events",
-                    "agent_heads", "agent_versions",
+                    "agent_heads", "agent_versions", "model_heads", "model_versions",
+                    "benchmark_heads", "benchmark_versions",
                 ):
                     db.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone()
             return {"ready": True, "network_id": auth.NETWORK_ID}
@@ -384,6 +402,50 @@ class Context:
     def events(self, org, after):
         return tenants.events(self.db, org, self.actor, after)
 
+
+    def list_models(self, org, after):
+        return resources.models(self.db, org, self.actor, after)
+
+    def new_model(self, org, project_id, name, description, model_format,
+                  commitment_hex, onchain_contract, onchain_profile_id):
+        return resources.create_model(self.db, self.now, org, self.actor, project_id, name,
+                                      description, model_format, commitment_hex, onchain_contract, onchain_profile_id)
+
+    def model(self, org, model_id):
+        return resources.model(self.db, org, self.actor, model_id)
+
+    def model_versions(self, org, model_id, after):
+        return resources.model_versions(self.db, org, self.actor, model_id, after)
+
+    def new_model_version(self, org, model_id, expected_version, name, description, model_format,
+                          commitment_hex, onchain_contract, onchain_profile_id):
+        return resources.new_model_version(self.db, self.now, org, self.actor, model_id, expected_version,
+                                           name, description, model_format, commitment_hex, onchain_contract, onchain_profile_id)
+
+    def archive_model(self, org, model_id):
+        return resources.archive_model(self.db, self.now, org, self.actor, model_id)
+
+    def list_benchmarks(self, org, after):
+        return resources.benchmarks(self.db, org, self.actor, after)
+
+    def new_benchmark(self, org, project_id, name, description, relation, row_count,
+                      commitment_hex, onchain_contract, onchain_profile_id):
+        return resources.create_benchmark(self.db, self.now, org, self.actor, project_id, name,
+                                          description, relation, row_count, commitment_hex, onchain_contract, onchain_profile_id)
+
+    def benchmark(self, org, benchmark_id):
+        return resources.benchmark(self.db, org, self.actor, benchmark_id)
+
+    def benchmark_versions(self, org, benchmark_id, after):
+        return resources.benchmark_versions(self.db, org, self.actor, benchmark_id, after)
+
+    def new_benchmark_version(self, org, benchmark_id, expected_version, name, description, relation, row_count,
+                              commitment_hex, onchain_contract, onchain_profile_id):
+        return resources.new_benchmark_version(self.db, self.now, org, self.actor, benchmark_id, expected_version,
+                                               name, description, relation, row_count, commitment_hex, onchain_contract, onchain_profile_id)
+
+    def archive_benchmark(self, org, benchmark_id):
+        return resources.archive_benchmark(self.db, self.now, org, self.actor, benchmark_id)
 
     def list_agents(self, org, after):
         return agents.agents(self.db, org, self.actor, after)
