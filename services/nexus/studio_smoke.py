@@ -33,6 +33,7 @@ def exercise(browser, origin, width):
     expect(page.locator('#notice')).to_be_focused()
     page.fill('#newOrg input', 'Quality lab')
     page.click('#newOrg button')
+    page.wait_for_selector('main:not([inert])')
     page.fill('#newProject input', 'Classifier evaluation')
     page.click('#newProject button')
     expect(page.locator('#notice')).to_contain_text('Project created.')
@@ -65,17 +66,20 @@ def exercise(browser, origin, width):
     page.reload()
     expect(page.locator('#records article small')).to_have_text('active · v1')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-    # Seed an editor using the same authenticated browser and live Nexus API.
     editor = Keypair.random().public_key
-    status = page.evaluate('''async account => {
-      const session = await (await fetch('/v1/session')).json();
-      const org = document.querySelector('#org').value;
-      return (await fetch('/v1/organizations/' + org + '/members/' + account, {
-        method: 'PUT', headers: {'Content-Type': 'application/json', 'X-Nexus-CSRF': session.csrf_token},
-        body: JSON.stringify({role: 'editor'})
-      })).status;
-    }''', editor)
-    assert status == 200
+    page.fill('#grant [name=member]', editor)
+    page.click('#grant button')
+    member = page.locator('#members li').filter(has_text=editor)
+    expect(member).to_contain_text('viewer')
+    member.locator('button').click()
+    expect(member).to_contain_text('Revoked')
+    page.fill('#grant [name=member]', editor)
+    page.select_option('#grant [name=role]', 'editor')
+    page.click('#grant button')
+    expect(member).to_contain_text('editor')
+    page.click('#audit summary')
+    expect(page.locator('#events')).to_contain_text('membership.revoked')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     stale = page.context.new_page()
     stale.goto(origin + '/studio/agents')
     expect(stale.locator('#records article small')).to_have_text('active · v1')
@@ -116,10 +120,14 @@ def exercise(browser, origin, width):
     first = page.input_value('#org')
     page.fill('#newOrg input', 'Separate lab')
     page.click('#newOrg button')
+    page.wait_for_selector('main:not([inert])')
     expect(page.locator('#records')).to_have_text('Create a project before adding model, benchmark or agent metadata.')
     expect(page.locator('#models .resource-card')).to_have_count(0)
     expect(page.locator('#benchmarks .resource-card')).to_have_count(0)
     expect(page.locator('#records article')).to_have_count(0)
+    expect(member).to_have_count(0)
+    expect(page.locator('#events li')).to_have_count(0)
+    expect(page.locator('#grant [name=member]')).to_have_value('')
     page.select_option('#org', first)
     expect(page.locator('#records article small')).to_have_text('revoked · v5')
     page.click('#logout')
@@ -143,7 +151,7 @@ def main():
                 )
                 for width in (390, 1280):
                     exercise(browser, origin, width)
-                    print(f'Agent lifecycle passed at {width}px')
+                    print(f'Workspace lifecycle passed at {width}px')
                 browser.close()
             finally:
                 server.shutdown()

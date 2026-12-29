@@ -46,3 +46,11 @@ pre { max-width:100%; overflow:auto; padding:.8rem; border-radius:5px; backgroun
 @media(max-width:850px) { .layout { grid-template-columns:1fr }.sidebar { position:static; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.25rem }.sidebar strong,.sidebar small,.sidebar-note { grid-column:1/-1 }.sidebar small { margin-bottom:.25rem } }
 @media(max-width:600px) { .layout { width:calc(100% - 1rem); margin:.75rem auto }.form-grid,.resource-forms,.records-grid { grid-template-columns:1fr }.sidebar { grid-template-columns:repeat(2,minmax(0,1fr)) }.topbar { justify-content:flex-start }.network { margin-left:auto } }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; transition:none !important } }
+
+#access summary { cursor: pointer; font-weight: 650; padding: .65rem 0 }
+#members, #events { padding: 0; list-style: none; overflow-wrap: anywhere }
+#members li, #events li { padding: .8rem 0; border-bottom: 1px solid #d9dfe8 }
+#members li { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem }
+#members code { flex: 1 1 22rem; min-width: 0 }
+#members strong { text-transform: capitalize }
+#events li { color: #40516a; font-size: .9rem }

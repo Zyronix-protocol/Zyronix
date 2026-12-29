@@ -255,3 +255,16 @@ use a system Chromium build instead of Playwright's downloaded browser, set
 Set `STUDIO_SCREENSHOT_DIR` to an output directory to save screenshots of
 the temporary registry at both viewport widths. These contain generated
 public keys but no signing secrets.
+
+## Organization access in the workspace
+
+Sign in at `/studio/agents`, select the organization and open **Members and audit**.
+Owners can grant viewer or editor access to a Stellar public account, change the
+role by saving the same public key again, or revoke membership. Check the full
+organization ID and account in the confirmation. These operations affect Nexus
+membership only. Ledger permissions require separate Stellar authorization.
+
+Open **Organization activity** to read the audit trail in cursor order. Load
+additional pages with **Load more activity**. Changing organizations closes
+the activity history and clears the previous membership list. Only owners can
+read these views. Nexus checks active membership on each API request.

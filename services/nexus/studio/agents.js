@@ -3,11 +3,22 @@ const orgs = '/v1/organizations';
 let session, challenge, membership, expiry;
 let generation = 0;
 
+function clearContext() {
+  membership = null;
+  for (const id of ['records', 'models', 'benchmarks', 'members', 'events']) el(id).replaceChildren();
+  el('grant').reset();
+  el('register').reset();
+  for (const id of ['access', 'access-link', 'editor', 'resource-editor', 'newProject']) el(id).hidden = true;
+  el('audit').open = false;
+  el('more-events').hidden = true;
+}
+
 function clearSession() {
+  clearContext();
   generation++;
   clearTimeout(expiry);
   session = challenge = membership = null;
-  for (const id of ['account', 'message', 'org', 'project', 'records', 'models', 'benchmarks']) el(id).replaceChildren();
+  for (const id of ['account', 'message', 'org', 'project']) el(id).replaceChildren();
   for (const form of document.forms) form.reset();
   el('workspace').hidden = el('exchange').hidden = true;
   el('login').hidden = false;
@@ -30,7 +41,7 @@ async function api(path, body, method = 'POST') {
     if (response.status === 401 || response.status === 403) clearSession();
     if (response.status === 401 && path === '/v1/session') return null;
     if (response.status === 404 || /^(agent|model|benchmark)_version_conflict$/.test(data.error.code)) {
-      el('records').replaceChildren();
+      clearContext();
       throw Error(data.error.message + ' Refresh to load current records.');
     }
     throw Error(data.error.message);
@@ -100,21 +111,79 @@ async function memberships(selected) {
   await refresh();
 }
 
+function organizationPath() {
+  return orgs + '/' + el('org').value;
+}
+
+async function changeAccess(account, role) {
+  const path = organizationPath();
+  const action = role ? 'Grant ' + role + ' access to' : 'Revoke access for';
+  if (!confirm(action + ' ' + account + ' in ' + membership.name + ' (' + membership.id + ')?')) return;
+  await api(path + '/members/' + encodeURIComponent(account), role ? {role} : {}, role ? 'PUT' : 'DELETE');
+  await refresh();
+  return role ? 'Membership saved.' : 'Access revoked.';
+}
+
+submit('grant', ({member, role}) => changeAccess(member, role));
+
+async function showMembers(path) {
+  const members = await collection(path + '/members');
+  for (const member of members) {
+    const row = document.createElement('li');
+    const key = document.createElement('code');
+    key.textContent = member.account;
+    const state = document.createElement('strong');
+    state.textContent = member.revoked_at === null ? member.role : 'Revoked';
+    row.append(key, state);
+    if (member.role !== 'owner' && member.revoked_at === null) {
+      const revoke = document.createElement('button');
+      revoke.className = 'quiet';
+      revoke.textContent = 'Revoke access';
+      revoke.setAttribute('aria-label', 'Revoke access for ' + member.account);
+      revoke.onclick = () => run(() => changeAccess(member.account, null));
+      row.append(revoke);
+    }
+    el('members').append(row);
+  }
+  el('access').hidden = el('access-link').hidden = false;
+}
+
+async function loadEvents(after = '') {
+  const page = await api(organizationPath() + '/audit' + (after ? '?after=' + encodeURIComponent(after) : ''));
+  if (!after) el('events').replaceChildren();
+  for (const event of page.items) {
+    const row = document.createElement('li');
+    row.textContent = [new Date(event.recorded_at * 1000).toISOString(), event.action,
+      event.actor, event.target, event.role].filter(Boolean).join(' · ');
+    el('events').append(row);
+  }
+  el('more-events').hidden = !page.next_cursor;
+  el('more-events').onclick = () => run(() => loadEvents(page.next_cursor));
+  return el('events').childElementCount + ' activity entries loaded.';
+}
+
+el('audit').ontoggle = () => {
+  if (el('audit').open) run(() => loadEvents());
+};
+
 async function refresh() {
-  for (const id of ['records', 'models', 'benchmarks']) el(id).replaceChildren();
-  el('register').reset();
-  el('editor').hidden = true;
-  el('resource-editor').hidden = true;
-  el('newProject').hidden = true;
+  const previous = el('project').value;
+  const context = el('org').value + '/' + previous;
+  if (el('workspace').dataset.context !== context) {
+    for (const id of ['newProject', 'model-create', 'benchmark-create']) el(id).reset();
+  }
+  clearContext();
+  el('project').replaceChildren();
   if (!el('org').value) return;
   const path = orgs + '/' + el('org').value;
   membership = await api(path);
   const roleCanWrite = ['owner', 'editor'].includes(membership.role);
+  if (membership.role === 'owner') await showMembers(path);
   const projects = await collection(path + '/projects');
-  const previous = el('project').value;
   el('project').replaceChildren(...projects.map(item => new Option(item.name + ' · ' + item.id, item.id)));
   if (projects.some(item => item.id === previous)) el('project').value = previous;
   const projectId = el('project').value;
+  el('workspace').dataset.context = el('org').value + '/' + projectId;
   el('newProject').hidden = !roleCanWrite;
   el('resource-editor').hidden = !roleCanWrite || !projectId;
   el('editor').hidden = !roleCanWrite || !projectId;

@@ -1,5 +1,14 @@
 # Development status — December 29, 2026
 
+## V9 workspace access
+
+The local Nexus workspace now exposes owner-managed viewer and editor grants,
+role changes, revocation and paginated organization audit history. The browser
+exercise uses disposable public accounts and a temporary database. Public
+hosting and independent wallet acceptance remain open. The underlying versioned
+resource work landed in PR #93 at `d1c19b7`.
+
+
 ## V9 P1 — local model and benchmark resource slice
 
 Nexus migration `004.sql` adds organization/project-scoped model and benchmark
