@@ -11,7 +11,7 @@ test("workspace navigation preserves fourteen uniquely identified, directly link
   assert.equal(new Set(ids).size, ids.length);
   for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(id), id);
   for (const route of ["overview", "studio", "verify", "registry", "dashboard", "artifacts", "history", "account", "privacy", "core-v2", "delegation", "passports", "challenges", "connect"]) assert.ok(ids.includes(route));
-  assert.match(html, /data-run-sample/);
+  assert.doesNotMatch(html, /data-run-sample|delegate-sample|data-connect-mode/);
   assert.match(html, /href="\.\/explorer\/"/);
 });
 
@@ -125,8 +125,8 @@ test("product entry separates public landing from task-oriented workspace", () =
   assert.match(html, /id="workspace-navigation" hidden/);
   assert.match(html, /id="workspace-link"[^>]*href="#dashboard"/);
   assert.match(html, /<details class="nav-group" id="protocol-tools">/);
-  assert.match(html, /Historical certificate, deliberately revoked/);
-  assert.match(html, /Current authority<\/dt><dd>Not established/);
+  assert.match(html, /id="dashboard-refresh"/);
+  assert.doesNotMatch(html, /12\s*\/\s*16|name="(?:contract|passport|subject)"[^>]*value="[^"]+"/);
   for (const link of ["studio", "verify", "passports", "connect"]) {
     assert.match(html, new RegExp('href="#' + link + '" class="product-path"'));
   }

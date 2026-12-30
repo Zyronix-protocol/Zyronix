@@ -13,7 +13,7 @@ import {
   matchDraft, readComparison, makeProofWorker, policyVersion, prepareCertification, readBinding, readBundle, recordType, subjectAddress,
 } from "./studio-client.js";
 
-import { inspectFiles, dashboardSnapshot, inspectHistory } from "./workspace.js";
+import { inspectFiles, inspectHistory } from "./workspace.js";
 import { BlsClient } from "../../sdk/typescript/src/bls.js";
 import { inspectPublicProof } from "../../sdk/typescript/src/artifacts.js";
 import { inspectChallengeReceipt } from "./challenge-evidence.mjs";
@@ -134,7 +134,7 @@ function studioMode(mode) {
     button.setAttribute("aria-pressed", String(active));
     el(`studio-${button.dataset.mode}`).hidden = !active;
   }
-  el("draft-review").hidden = mode === "sample";
+
   el("draft-file").value = "";
   clearProof();
   status("proof-status", "Ready for your next evaluation.");
@@ -167,7 +167,7 @@ function presentProof(bundle, comparison) {
     ["Model commitment", comparison.model], ["Benchmark commitment", comparison.benchmark]);
   renderFacts("proof-facts", facts);
   el("proof-output").hidden = false;
-  el("sample-certificate").hidden = bundle.type !== "sample";
+
   el("certify-actions").hidden = bundle.type !== "testnet";
   status("proof-status", bundle.type === "testnet"
     ? "Proof verified locally against the registered Testnet profile. Ready for certification."
@@ -204,16 +204,6 @@ async function runStudio(task, pending) {
   }
 }
 
-async function sample() {
-  await runStudio(async () => {
-    const { evaluation, key } = await makeProofWorker({ operation: "sample" });
-    const bundle = readBundle({ version: 1, type: "sample", evaluation, key });
-    const { valid } = await makeProofWorker({ operation: "verify", key: bundle.key, evaluation: bundle.evaluation });
-    if (!valid) throw new Error("The generated proof failed verification.");
-    return bundle;
-  }, "Generating fresh parameters and a proof on this device…");
-}
-
 async function takeFile(form, name, limit) {
   const control = field(form, name);
   const file = control.files[0];
@@ -233,15 +223,6 @@ el("draft-file").addEventListener("change", () => {
   status("proof-status", "Run the proof check with your selected inputs.");
 });
 
-el("run-sample").addEventListener("click", sample);
-for (const link of document.querySelectorAll("[data-run-sample]")) {
-  link.addEventListener("click", (event) => {
-    event.preventDefault();
-    navigate("studio");
-    studioMode("sample");
-    void sample();
-  });
-}
 for (const button of document.querySelectorAll("[data-mode]")) {
   button.addEventListener("click", () => studioMode(button.dataset.mode));
 }
@@ -384,20 +365,6 @@ function openCertificate(values) {
   void checkCertificate();
 }
 
-async function openSample() {
-  try {
-    const receipt = await getReceipt();
-    openCertificate({ ...receipt, subject: receipt.stored.subject });
-  } catch (error) {
-    navigate("verify");
-    status("verify-status", displayError(error), "bad");
-  }
-}
-
-for (const control of document.querySelectorAll("[data-open-certificate], #load-certificate")) {
-  control.addEventListener("click", (event) => { event.preventDefault(); void openSample(); });
-}
-
 let verifyRequest = 0;
 async function checkCertificate() {
   const request = ++verifyRequest;
@@ -519,55 +486,28 @@ async function checkRecord() {
 }
 
 registryForm.addEventListener("submit", (event) => { event.preventDefault(); void checkRecord(); });
-for (const button of document.querySelectorAll("[data-sample-record]")) {
-  button.addEventListener("click", async () => {
-    try {
-      const receipt = await getReceipt();
-      const kind = button.dataset.sampleRecord;
-      openRecord(receipt.contract, kind, receipt[kind]);
-    } catch (error) {
-      status("registry-status", displayError(error), "bad");
-    }
-  });
-}
-
 const query = new URLSearchParams(location.search);
 if (query.has("contract") && query.has("certificate") && (!location.hash || location.hash === "#verify")) {
   openCertificate(Object.fromEntries(query));
 } else {
   show(currentView(), location.hash === "#challenge-title");
 }
-receiptLoad.then((receipt) => {
-  if (!receipt) return;
-  for (const form of [verifyForm, registryForm, generateForm]) {
-    const contract = field(form, "contract");
-    if (!contract.value) contract.value = receipt.contract;
-  }
-  if (!field(generateForm, "profile").value) field(generateForm, "profile").value = receipt.profile;
-});
-
-
-// Read-only dashboard: distinguish recorded receipt from a live RPC read.
-receiptLoad.then(receipt => {
-  if (receipt) renderFacts("dashboard-recorded", [["Network", receipt.network], ["Contract", receipt.contract],
-    ["Recorded issuance ledger", receipt.stored.issued_at], ["Certificate ID", receipt.certificate], ["Scope", "Historical synthetic demonstration"]]);
-});
 el("dashboard-refresh").addEventListener("click", async () => {
   const button = el("dashboard-refresh");
   button.disabled = true;
   clearFacts("dashboard-live");
-  status("dashboard-status", "Reading live Testnet state…");
+  status("dashboard-status", "Reading Stellar Testnet…");
   try {
-    const receipt = await getReceipt();
-    const client = new ZyronixClient(receipt.contract, receipt.source);
-    await assertCompatibleVerifier(client, receipt.wasm_sha256);
-    const certificate = await client.certificate(receipt.certificate);
-    const active = certificate ? await client.profileActive(certificate.profile) : null;
-    const current = dashboardSnapshot(await client.server.getLatestLedger(), certificate, active);
-    renderFacts("dashboard-live", [["Latest ledger", current.ledger.toLocaleString()], ["Pinned reference WASM", "Matches"],
-      ["Certificate", current.certificate], ["Issued at", current.issuedAt ?? "Unavailable"], ["Scope", "Live state only; no policy evaluated"]]);
-    status("dashboard-status", "Reference contract read completed. Verify a specific policy separately.");
-  } catch (error) { status("dashboard-status", displayError(error), "bad"); }
+    const server = new rpc.Server("https://soroban-testnet.stellar.org");
+    const network = await server.getNetwork();
+    if (network.passphrase !== Networks.TESTNET) throw Error("Unexpected network. No Testnet status available.");
+    const latest = await server.getLatestLedger();
+    if (!Number.isSafeInteger(latest.sequence) || latest.sequence < 1 ||
+        !Number.isSafeInteger(latest.protocolVersion) || latest.protocolVersion < 1) throw Error("Incomplete ledger response.");
+    renderFacts("dashboard-live", [["Latest ledger", latest.sequence.toLocaleString()],
+      ["Protocol version", latest.protocolVersion], ["Checked at", new Date().toLocaleString()]]);
+    status("dashboard-status", "Testnet read completed.");
+  } catch { status("dashboard-status", "Testnet is unavailable. Retry to read the latest ledger.", "bad"); }
   finally { release(button); }
 });
 

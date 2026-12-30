@@ -63,3 +63,16 @@ pre { max-width:100%; overflow:auto; padding:.8rem; border-radius:5px; backgroun
 .proof-reference { margin:.75rem 0; overflow-wrap:anywhere; min-width:0 }
 .proof-reference > a { display:block; margin:.5rem 0 }
 .proof-reference code { font-size:.8rem; overflow-wrap:anywhere }
+
+.wallet-panel { background:#f5f6f8; border:1px solid #c8d1df; border-radius:.65rem; margin:.85rem 0; padding:1rem; overflow-wrap:anywhere }
+.wallet-panel summary, .proof-reference summary { cursor:pointer; font-weight:650; color:#14213d }
+.wallet-panel summary::marker { color:#975500 }
+.wallet-panel .review { border-left:4px solid #fca311; padding:.4rem 1rem; margin-top:1rem; background:white }
+.wallet-panel dl { display:grid; grid-template-columns:minmax(7rem,1fr) minmax(0,3fr); gap:.5rem 1rem }
+.wallet-panel dt { font-weight:600 }
+.wallet-panel dd { margin:0; font-variant-numeric:tabular-nums }
+.wallet-panel input, .wallet-panel button { max-width:100%; min-width:0 }
+.wallet-panel [hidden] { display:none }
+.wallet-panel [role=status]:empty { display:none }
+#notice { overflow-wrap:anywhere }
+@media(max-width:650px) { .wallet-panel dl { grid-template-columns:1fr }.wallet-panel { padding:.65rem }.wallet-panel dd { margin-bottom:.6rem } }

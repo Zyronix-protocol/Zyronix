@@ -26,22 +26,14 @@ try {
   };
   const run = page.locator('#connect-run'), facts = page.locator('#connect-facts'), reasons = page.locator('#connect-reasons');
 
-  for (const { id, decision } of scenarios) {
-    await page.locator('#connect-form [name=scenario]').selectOption(id);
-    await run.press('Enter');
-    await says(page, 'connect-status', { allowed: /^Allowed/, denied: /^Denied/, indeterminate: /Treat this as a refusal/ }[decision.outcome]);
-    const text = await facts.innerText();
-    assert.match(text, /Synthetic fixture\. No ledger was read\./);
-    assert.match(text, /Usable now\s*No/, `${id}: a recorded decision is never usable`);
-    for (const code of decision.reasons) assert.ok((await reasons.innerText()).includes(code), id);
+  await audit('empty inputs');
+  assert.deepEqual(rpc.calls, []);
+  for (const name of ['subject', 'passport', 'config']) {
+    const input = page.locator('#connect-form [name=' + name + ']');
+    assert.equal(await input.inputValue(), '');
+    if (name === 'config') await input.setInputFiles('packages/connect/config/testnet-verified-review.json');
+    else await input.fill(scenarios[0].request[name]);
   }
-  assert.deepEqual(rpc.calls, [], 'fixture mode uses no network');
-  await audit('fixture decision');
-  await page.screenshot({ path: 'dist/browser-review/connect-fixture-1280.png', fullPage: true });
-  console.log('PASS connect fixtures: eight recorded decisions shown as synthetic and never usable, with no network request.');
-
-  await page.locator('#connect-form [name=mode]').selectOption('testnet');
-  assert.equal(await facts.isHidden(), true, 'changing the source clears the last decision');
   await run.click();
   await says(page, 'connect-status', /Treat this as a refusal/);
   assert.match(await reasons.innerText(), /dependency_unavailable/);
@@ -61,6 +53,7 @@ try {
 
   const file = page.locator('#connect-evidence [name=file]'), digest = page.locator('#connect-evidence [name=digest]'), compare = page.getByRole('button', { name: 'Compare file' });
   await file.setInputFiles({ name: 'evidence.json', mimeType: 'application/json', buffer: Buffer.from('abc') });
+  await digest.fill('0'.repeat(64));
   await compare.click();
   await says(page, 'connect-evidence-status', /do not match/, 'bad');
   await digest.fill('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');

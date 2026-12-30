@@ -113,7 +113,7 @@ try {
   await heading(page, 'What you can build with evaluation proofs');
   await page.getByRole('link', { name: 'Open Proof Studio' }).click();
   await heading(page, 'Proof Studio');
-  assert.equal(await page.getByRole('button', { name: 'Generate sample proof' }).isVisible(), true);
+  assert.equal(await page.getByRole('button', { name: 'Generate proof locally' }).isVisible(), true);
   assert.equal(await page.getByRole('link', { name: 'Home', exact: true }).getAttribute('aria-current'), null);
 
   await exerciseDelegation(desktop, origin);

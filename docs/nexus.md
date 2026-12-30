@@ -1,5 +1,39 @@
 # Nexus application API v1
 
+## Certify a saved Atlas16 evaluation on Testnet
+
+Run `npm ci` and `npm run nexus:build` from the repository root before
+starting the local workspace. Rebuild after updating the client. The bundle
+is served by Nexus at the same origin as the workspace. A static site alone
+cannot write to an organization.
+
+1. Sign in at `/studio/agents` as an owner or editor. Select the same
+   funded Testnet G account in Freighter. Use only non-sensitive test inputs
+   and independently trusted issuer, WASM and admitted profile identifiers.
+2. Open a sixteen-row AtlasThreshold evaluation. **Get a proving context
+   from Testnet** checks the admitted commitments and returns a fresh nonce
+   and context. Save the nonce. Use this context in the native Atlas16
+   prover with the corresponding proving key. Keep the witness and keys local.
+3. Save the public proof reference. Open **Certify with Freighter** on
+   that proof. Enter the pins and original nonce and choose the same public
+   vector. The browser compares the digests and commitments, checks the
+   admitted verification key and context, then simulates certification.
+4. Check the public threshold, account, issuer, profile, expected certificate,
+   expiry and maximum fee. The client refuses fees above 1 Testnet XLM.
+   **Approve in Freighter and submit** requires an explicit signature.
+   After approval the browser checks the signed envelope, sends it once
+   and polls Testnet. The invocation and public proof become public.
+5. Keep the transaction hash. If polling or saving fails, reopen the same
+   proof, re-enter the pins and vector, supply the hash and choose **Check
+   confirmation and save**. This only reads the chain and links the result.
+   The tab retains the pending hash in session storage when available.
+   Check the original transaction before preparing any replacement.
+
+Only a matching successful invocation, issuance ledger and certificate can
+complete this wallet flow. Linked metadata alone is not authority. Independently
+check current revocation and policy in Core V2. The existing manual receipt
+path remains available and has separate trust requirements.
+
 Nexus is the local Zyronix service for signed application login, organizations,
 memberships, projects, versioned agent metadata, and tenant-scoped versioned
 model and benchmark metadata. It keeps its own SQLite database. Model format

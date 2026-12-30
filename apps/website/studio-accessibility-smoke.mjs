@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import {
-  downloadSample, importProof, isolatedContext, launch, openCertification, origin, otherContract, receipt, says,
+  downloadSample, generateTestProof, jsonFile, importProof, isolatedContext, launch, openCertification, origin, otherContract, receipt, says,
   syntheticRegistry, syntheticRound, syntheticWallet,
 } from './synthetic-testnet.mjs';
 
@@ -85,7 +85,9 @@ async function keyboard() {
     await focusVisible(page);
     await page.keyboard.press('Enter');
   };
-  await press(page.locator('#run-sample'));
+  await press(page.locator('[data-mode=import]'));
+  await page.locator('#studio-import [name=bundle]').setInputFiles(jsonFile('public.json', await generateTestProof(page)));
+  await press(page.locator('#studio-import button[type=submit]'));
   await says(page, 'proof-status', /verified locally/, 'good');
   assert.equal((await focused(page)).id, 'proof-status', 'focus is not lost while proving');
   const downloading = page.waitForEvent('download');
@@ -135,7 +137,7 @@ async function focusManagement() {
   assert.equal((await focused(page)).id, 'account-connect', 'account button keeps focus');
 
   await page.goto(origin + '/#dashboard');
-  rpc.fault = { getLedgerEntries: 'abort' };
+  rpc.fault = { getLatestLedger: 'abort' };
   await page.locator('#dashboard-refresh').focus();
   await page.keyboard.press('Enter');
   await says(page, 'dashboard-status', /./, 'bad');
@@ -187,6 +189,7 @@ async function labelsContrastReflow() {
   await audit(page, 'wallet rejection');
 
   await page.goto(origin + '/#verify');
+  await page.locator('#verify-form [name=contract]').fill(receipt.contract);
   await page.locator('#verify-form [name=certificate]').fill(receipt.certificate);
   await page.getByRole('button', { name: 'Check certificate' }).click();
   await page.locator('#verify-facts').waitFor();

@@ -388,8 +388,172 @@ function mountReceiptImport(row, form, proof) {
   row.append(label, note);
 }
 
+async function walletTools() {
+  try { return await import('./certification.js'); }
+  catch { throw Error('Wallet tools unavailable. Build Nexus with npm run nexus:build and reload.'); }
+}
+
+function walletPanel(parent, draft, proof, proofPath) {
+  const panel = document.createElement('details');
+  panel.className = 'wallet-panel';
+  panel.innerHTML = `<summary></summary>
+    <form class="form-stack" autocomplete="off" spellcheck="false">
+      <p>Use independently verified issuer details. Freighter must match the signed-in account on Stellar Testnet.</p>
+      <label>Issuer contract<input name="issuer" required pattern="C[A-Z2-7]{55}" maxlength="56"></label>
+      <label>Expected issuer WASM SHA-256<input name="wasm" required pattern="[a-f0-9]{64}" maxlength="64"></label>
+      <label>Admitted profile ID<input name="profile" required pattern="[a-f0-9]{64}" maxlength="64"></label>
+      <label class="proof-only">Original proof nonce<input name="nonce" pattern="[a-f0-9]{64}" maxlength="64"></label>
+      <label class="proof-only">Original public vector JSON<input name="publicProof" type="file" accept="application/json,.json"></label>
+      <label class="proof-only">Existing transaction hash for recovery (optional)<input name="hash" pattern="[a-f0-9]{64}" maxlength="64"></label>
+      <button type="submit"></button>
+    </form>
+    <div class="review" hidden><dl></dl><button type="button" hidden>Approve in Freighter and submit</button></div>
+    <p role="status" aria-live="polite"></p><a hidden target="_blank" rel="noopener noreferrer"></a>`;
+  parent.append(panel);
+  const form = panel.querySelector('form');
+  const submitButton = form.querySelector('button');
+  const sign = panel.querySelector('.review button');
+  const summary = panel.querySelector('summary');
+  const review = panel.querySelector('.review');
+  const notice = panel.querySelector('[role=status]');
+  const link = panel.querySelector('a');
+  const fields = form.elements;
+  const current = generation;
+  const subject = session.account;
+  const org = organizationPath();
+  let prepared;
+  const storageKey = proof && ['zyronix-pending', subject, draft.id, proof.proof_id].join(':');
+  summary.textContent = proof ? 'Certify with Freighter' : 'Get a proving context from Testnet';
+  for (const label of form.querySelectorAll('.proof-only')) label.hidden = !proof;
+  fields.nonce.required = fields.publicProof.required = Boolean(proof);
+  function reset() {
+    prepared = null;
+    review.hidden = sign.hidden = link.hidden = true;
+    notice.textContent = '';
+    submitButton.textContent = !proof ? 'Connect and derive context' :
+      fields.hash.value ? 'Check confirmation and save' : 'Connect and simulate';
+  }
+  function remember(hash) {
+    fields.hash.value = hash;
+    try { sessionStorage.setItem(storageKey, hash); } catch { /* Recovery by hash still works. */ }
+    reset();
+    link.href = 'https://stellar.expert/explorer/testnet/tx/' + hash;
+    link.textContent = 'View Testnet transaction · ' + hash;
+    link.hidden = false;
+    notice.textContent = 'Waiting for confirmation. Keep this hash to recover without signing again.';
+  }
+  reset();
+  if (proof) {
+    let hash;
+    try { hash = sessionStorage.getItem(storageKey); } catch { /* Storage may be disabled. */ }
+    if (hash && /^[a-f0-9]{64}$/.test(hash)) remember(hash);
+  }
+  form.addEventListener('input', reset);
+  function render(items) {
+    const list = review.querySelector('dl');
+    list.replaceChildren();
+    for (const [name,value] of items) {
+      const term = document.createElement('dt'), detail = document.createElement('dd');
+      term.textContent = name; detail.textContent = value;
+      list.append(term, detail);
+    }
+    review.hidden = false;
+  }
+  function active() {
+    if (generation !== current || !panel.isConnected || session?.account !== subject || org !== organizationPath())
+      throw Error('Session or evaluation changed. Reopen the evaluation.');
+  }
+  async function guard() {
+    active();
+    const member = await api(org);
+    if (!['owner','editor'].includes(member.role)) throw Error('An editor or owner is required.');
+    const refs = await collection(proofPath);
+    if (!refs.some(item => item.proof_id === proof.proof_id && !item.certificate_id))
+      throw Error('Proof is missing or already linked. Refresh the evaluation.');
+    active();
+  }
+  async function persist(result) {
+    active();
+    const {fields:body, ledger, revoked} = result;
+    await api(proofPath + '/' + proof.proof_id + '/certificate', body);
+    try { sessionStorage.removeItem(storageKey); } catch { /* The record is now saved. */ }
+    await refresh();
+    return 'Certificate ' + body.certificate_id + ' confirmed at ledger ' + ledger +
+      ' and linked to this evaluation.' + (revoked ? ' It has been revoked.' : ' Check policy separately.');
+  }
+  function execute(task) {
+    run(async () => {
+      try { return await task(); }
+      catch (error) {
+        const recovery = proof && fields.hash.value ? ' Keep the hash and check confirmation again without signing.' : '';
+        const message = (error?.message || 'Testnet or Freighter is unavailable.') + recovery;
+        notice.textContent = message;
+        return message;
+      }
+    });
+  }
+  form.onsubmit = event => {
+    event.preventDefault();
+    reset();
+    execute(async () => {
+      const tools = await walletTools();
+      const hash = fields.hash.value;
+      const nonce = proof ? fields.nonce.value : Array.from(crypto.getRandomValues(new Uint8Array(32)),
+        byte => byte.toString(16).padStart(2,'0')).join('');
+      const pins = tools.binding({issuer:fields.issuer.value, wasm:fields.wasm.value, profile:fields.profile.value, nonce}, subject);
+      if (!proof) {
+        if (await tools.account() !== subject) throw Error('Select your Nexus account in Freighter.');
+        const context = await tools.context(pins, draft);
+        active();
+        render([['Subject',subject],['Nonce',nonce],['Context',context]]);
+        return 'Use the context in your native Atlas16 prover. Keep the nonce for certification.';
+      }
+      const file = fields.publicProof.files[0];
+      if (!file?.size || file.size > 128 * 1024) throw Error('Choose the original public vector up to 128 KiB.');
+      const vector = publicVector(JSON.parse(await file.text()), draft);
+      await tools.validateVector(vector, proof, draft);
+      await guard();
+      // Refuse mismatched version pins before asking the subject to pay a fee.
+      for (const kind of ['model','benchmark']) {
+        const versions = await collection(org + '/' + kind + 's/' + draft[kind + '_id'] + '/versions');
+        const version = versions.find(item => item.version === draft[kind + '_version']);
+        if (!version || (version.onchain_contract && (version.onchain_contract !== pins.issuer ||
+            version.onchain_profile_id !== pins.profile))) throw Error('The issuer or profile conflicts with the saved ' + kind + ' version.');
+      }
+      active();
+      if (hash) {
+        remember(hash);
+        return persist(await tools.confirm(pins, vector, hash));
+      }
+      if (await tools.account() !== subject) throw Error('Select your Nexus account in Freighter.');
+      const candidate = await tools.prepare(pins,draft,proof,vector);
+      active();
+      prepared = candidate;
+      render([['Operation','Certify Atlas16 · Stellar Testnet'],['Subject',subject],['Issuer',pins.issuer],
+        ['Profile',pins.profile],['Nonce',nonce],['Public minimum',proof.metric + ' / ' + draft.row_count],
+        ['Proof SHA-256',proof.proof_id],['Expected certificate',candidate.expected],
+        ['Maximum fee',(candidate.fee / 10000000).toFixed(7) + ' XLM'],
+        ['Expires',new Date(Number(candidate.tx.timeBounds.maxTime)*1000).toLocaleTimeString()]]);
+      sign.hidden = false;
+      return 'Simulation passed. Review the transaction and maximum fee before signing.';
+    });
+  };
+  sign.onclick = () => {
+    if (!prepared) return;
+    const candidate = prepared;
+    prepared = null;
+    sign.hidden = true;
+    execute(async () => {
+      const tools = await walletTools();
+      return persist(await tools.submit(candidate,guard,remember));
+    });
+  };
+}
+
 function mountEvaluationEvidence(card, draft, canWrite) {
   const path = organizationPath() + '/evaluations/' + draft.id + '/proofs';
+  if (canWrite && draft.relation === 'AtlasThreshold' && draft.model_commitment && draft.benchmark_commitment)
+    walletPanel(card, draft);
   const details = document.createElement('details');
   const summary = document.createElement('summary');
   summary.textContent = 'Proof and certificate references';
@@ -459,6 +623,10 @@ function mountEvaluationEvidence(card, draft, canWrite) {
         });
         row.append(certificate, transaction, exportButton);
       } else if (canWrite && proof.relation === 'atlas16-bls12-381-threshold-v1') {
+        walletPanel(row, draft, proof, path);
+        const manual = document.createElement('details');
+        manual.innerHTML = '<summary>Attach an existing receipt manually</summary>';
+        row.append(manual);
         const form = document.createElement('form');
         form.className = 'form-stack certificate-reference-form';
         for (const [name, text, pattern, length] of [
@@ -485,8 +653,8 @@ function mountEvaluationEvidence(card, draft, canWrite) {
             return 'Certificate reference saved. Check live chain state independently.';
           });
         };
-        mountReceiptImport(row, form, proof);
-        row.append(form);
+        mountReceiptImport(manual, form, proof);
+        manual.append(form);
       }
       list.append(row);
     }

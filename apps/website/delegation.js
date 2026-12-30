@@ -129,9 +129,6 @@ export function mountDelegation({ wallet, renderFacts, clearFacts, status, trans
   form.addEventListener("input", reset);
   window.addEventListener("hashchange", () => { if (!sending && location.hash !== "#delegation") reset(); });
   document.getElementById("privacy-clear").addEventListener("click", () => { form.reset(); reset(); });
-  const example = import.meta.env.REVIEW_EXAMPLE;
-  el("example").hidden = !example;
-  el("sample").addEventListener("click", () => inspect(example));
   form.addEventListener("submit", event => {
     event.preventDefault();
     inspect(Object.fromEntries(new FormData(form)));

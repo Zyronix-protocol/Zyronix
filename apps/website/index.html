@@ -63,18 +63,17 @@
           <p class="product-scope">Experimental reference implementation · Stellar Testnet · Synthetic data only</p>
         </div>
         <aside class="evidence-preview" aria-labelledby="evidence-preview-title">
-          <div class="evidence-preview-top"><img src="./zyronix.webp" width="44" height="44" alt=""><div><span>Published Testnet evidence</span><h2 id="evidence-preview-title">Private evaluation</h2></div></div>
-          <div class="evidence-claim"><span>Proven minimum</span><strong>12 <small>/ 16</small></strong><p>Correct classifications; the exact score is not disclosed.</p></div>
-          <dl class="evidence-record"><div><dt>Relation</dt><dd>Atlas16 threshold</dd></div><div><dt>Proof</dt><dd>BLS12-381 Groth16</dd></div><div><dt>Network</dt><dd>Stellar Testnet</dd></div><div><dt>Current authority</dt><dd>Not established</dd></div></dl>
-          <p class="evidence-note">Historical certificate, deliberately revoked after the demonstration.</p>
-          <a class="evidence-link" href="#core-v2">Inspect the actual receipt <span aria-hidden="true">↗</span></a>
+          <div class="evidence-preview-top"><img src="./zyronix.webp" width="44" height="44" alt=""><div><span>Stellar Testnet</span><h2 id="evidence-preview-title">Verify an evaluation</h2></div></div>
+          <div class="evidence-claim"><span>Atlas16</span><h3>Check a certificate</h3><p>Bring a Nexus reference and its public proof. Private inputs stay with the evaluator.</p></div>
+          <dl class="evidence-record"><div><dt>Proof</dt><dd>BLS12-381 Groth16</dd></div><div><dt>Issuer</dt><dd>Independently pinned</dd></div><div><dt>Policy</dt><dd>Checked on demand</dd></div></dl>
+          <a class="evidence-link" href="#core-v2">Open certificate verifier <span aria-hidden="true">↗</span></a>
         </aside>
       </div>
       <section class="product-section" aria-labelledby="problem-title">
         <div class="section-heading"><p class="product-kicker">A narrower trust problem</p><h2 id="problem-title">A model claim is only useful when another party can check it.</h2><p>Model owners need to evaluate against private data. A relying application needs evidence it can verify without trusting a screenshot or an API response.</p></div>
         <div class="workflow" aria-label="Zyronix verification lifecycle"><article><span>01</span><h3>Register</h3><p>Reference model and benchmark commitments.</p></article><article><span>02</span><h3>Evaluate</h3><p>Prepare supported inputs on the developer’s device.</p></article><article><span>03</span><h3>Prove</h3><p>Generate a proof for the exact implemented relation.</p></article><article><span>04</span><h3>Certify</h3><p>Review and authorize a Testnet contract call.</p></article><article><span>05</span><h3>Verify</h3><p>Check proof, issuer and current policy separately.</p></article><article><span>06</span><h3>Integrate</h3><p>Let a consumer apply its own pinned trust policy.</p></article></div>
       </section>
-      <section class="product-section public-split" aria-labelledby="boundary-title"><div><p class="product-kicker">Privacy boundary</p><h2 id="boundary-title">Keep private inputs off-chain. Publish only the evidence needed to check a claim.</h2><p>Supported browser proving keeps witness inputs local to the device. Public proof statements, commitments, scores or thresholds, subjects and transaction metadata may still be disclosed. Repeated queries can reveal more than one proof alone.</p><a class="public-link" href="./privacy/">Read privacy and security limits ↗</a></div><aside class="panel public-note"><h3>Example · actual historical Testnet exercise</h3><p>A synthetic Atlas16 proof established a minimum score of 12 out of 16. A consuming gate accepted an action, then the certificate was revoked and later policy checks denied. The development setup was not independently reviewed; the certificate is not current authority.</p><a class="public-link" href="./network/">Inspect recorded receipts and live state ↗</a></aside></section>
+      <section class="product-section public-split" aria-labelledby="boundary-title"><div><p class="product-kicker">Privacy boundary</p><h2 id="boundary-title">Keep private inputs off-chain. Publish only the evidence needed to check a claim.</h2><p>Supported browser proving keeps witness inputs local to the device. Public proof statements, commitments, scores or thresholds, subjects and transaction metadata may still be disclosed. Repeated queries can reveal more than one proof alone.</p><a class="public-link" href="./privacy/">Read privacy and security limits ↗</a></div><aside class="panel public-note"><h3>What a verifier needs</h3><p>Use the public vector and certificate reference with your trusted issuer, subject and policy. Check revocation each time a decision matters.</p><a href="#core-v2">Verify a saved evaluation</a></aside></section>
       <section class="product-section" aria-labelledby="stellar-title"><div class="section-heading"><h2 id="stellar-title">Why Stellar and Soroban?</h2><p>Stellar provides a shared ledger, contract accounts, RPC reads and inspectable transaction history. Soroban runs the supported verifier and policy contracts. Model training and general inference remain off-chain.</p><div class="actions"><a class="button" href="./stellar/">Stellar network</a><a class="button" href="./soroban/">Soroban contract roles</a></div></div></section>
       <section class="product-section" aria-labelledby="maturity-title"><div class="section-heading"><h2 id="maturity-title">What works today, and what is still experimental</h2></div><div class="evidence-grid"><article class="panel"><h3>Working reference flows</h3><p>Local four-row BN254 proof generation and verification; Atlas16 authoring and recorded BLS12-381 Testnet evidence; live read-only contract tools; certificate policy checks; public explorer.</p></article><article class="panel"><h3>Not yet a hosted product</h3><p>Nexus persistent public service, durable model/benchmark/evaluation records, universal model support, external wallet adoption and independently reviewed setup are not established.</p></article></div></section>
       <section class="product-section" aria-labelledby="use-zyronix-title">
@@ -87,8 +86,8 @@
         </div>
       </section>
       <section class="product-section product-learn" aria-labelledby="try-zyronix-title">
-        <div><h2 id="try-zyronix-title">See the protocol work.</h2><p>Run a fresh synthetic proof in the browser with a development key. No wallet required.</p></div>
-        <div class="actions"><a class="button primary" href="#studio" data-run-sample>Run a sample proof</a><a class="button secondary" href="./protocol/">How verification works</a></div>
+        <div><h2 id="try-zyronix-title">Start with your own evaluation.</h2><p>Generate a proof from your own files or inspect an existing public proof.</p></div>
+        <div class="actions"><a class="button primary" href="#studio">Open Proof Studio</a><a class="button secondary" href="./protocol/">How verification works</a></div>
       </section>
     </section>
     <section id="studio" class="view" aria-labelledby="studio-title" hidden>
@@ -96,22 +95,16 @@
       <div class="studio-grid">
         <div class="panel">
           <div class="choices" role="group" aria-label="Proof Studio task">
-            <button type="button" data-mode="sample" aria-pressed="true">Sample</button>
-            <button type="button" data-mode="generate" aria-pressed="false">Generate</button>
+            <button type="button" data-mode="generate" aria-pressed="true">Generate</button>
             <button type="button" data-mode="import" aria-pressed="false">Import proof</button>
           </div>
-          <div id="studio-sample" class="form-stack">
-            <h2>Four-row classifier</h2>
-            <p>Generate a fresh proof with a local development key. The score is public. The four input rows stay in memory on this device.</p>
-            <button class="button primary" type="button" id="run-sample">Generate sample proof</button>
-          </div>
-          <div id="draft-review" class="form-stack" hidden>
+          <div id="draft-review" class="form-stack">
             <label>Compare with a Nexus draft (optional)
               <input id="draft-file" type="file" accept=".json,application/json">
             </label>
             <p>Export the four-row comparison file from Nexus. Check both commitments locally. The draft ID is a label supplied by the file. Stellar authorization requires a separate policy check.</p>
           </div>
-          <form id="studio-generate" class="form-stack" hidden>
+          <form id="studio-generate" class="form-stack">
             <h2>Prove a registered evaluation</h2>
             <p>Use the reference four-row relation and files that match an active Testnet profile. <a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/usage.md">Prepare evaluation files</a></p>
             <label>Verifier contract <input name="contract" required autocomplete="off" spellcheck="false" maxlength="56"></label>
@@ -130,10 +123,10 @@
         </div>
         <div class="panel output" id="proof-panel">
           <h2>Proof result</h2>
-          <p id="proof-status" class="status" role="status" aria-live="polite" tabindex="-1">Run a sample, generate a proof, or open a package.</p>
+          <p id="proof-status" class="status" role="status" aria-live="polite" tabindex="-1">Choose your evaluation files or import a public proof.</p>
           <div id="proof-output" hidden>
             <dl class="facts" id="proof-facts"></dl>
-            <div class="actions"><button class="button" id="download-proof" type="button">Download proof</button><a class="button" id="sample-certificate" href="#verify" data-open-certificate>Check published sample</a></div>
+            <div class="actions"><button class="button" id="download-proof" type="button">Download proof</button></div>
             <div id="certify-actions" class="form-stack" hidden>
               <button type="button" class="button primary" id="prepare-transaction">Connect wallet and simulate</button>
               <div id="transaction-review" class="form-stack" hidden>
@@ -157,11 +150,11 @@
           <label>Expected subject <input name="subject" maxlength="56" autocomplete="off" spellcheck="false"></label>
           <label>Policy ID <input name="policy" maxlength="64" autocomplete="off" spellcheck="false"></label>
           <label>Policy version <input name="version" type="number" min="1" max="4294967295" placeholder="Current version"></label>
-          <div class="actions"><button class="button primary" type="submit">Check certificate</button><button class="button" id="load-certificate" type="button">Use published example</button></div>
+          <div class="actions"><button class="button primary" type="submit">Check certificate</button></div>
         </form>
         <div class="panel output">
           <h2>Verification result</h2>
-          <p class="status" id="verify-status" role="status" aria-live="polite">Enter certificate details or load the published example.</p>
+          <p class="status" id="verify-status" role="status" aria-live="polite">Enter the contract and certificate ID.</p>
           <dl class="facts" id="verify-facts" hidden></dl>
           <div class="actions"><a id="verify-profile" href="#registry" hidden>Inspect its profile</a><a id="verify-transaction" hidden target="_blank" rel="noopener noreferrer">View issuance transaction</a></div>
         </div>
@@ -177,39 +170,31 @@
             <label>Record ID <input name="id" maxlength="64" required autocomplete="off" spellcheck="false"></label>
             <button class="button primary" type="submit">Look up record</button>
           </form>
-          <div class="registry-shortcuts" aria-label="Example records">
-            <button type="button" data-sample-record="profile">Example profile</button><button type="button" data-sample-record="model">Model</button>
-            <button type="button" data-sample-record="benchmark">Benchmark</button><button type="button" data-sample-record="policy">Policy</button>
-          </div>
+
         </div>
         <div class="panel output">
           <h2>Registry record</h2>
-          <p class="status" id="registry-status" role="status" aria-live="polite">Choose an example or enter an ID.</p>
+          <p class="status" id="registry-status" role="status" aria-live="polite">Enter the contract, record type and ID.</p>
           <dl class="facts" id="registry-facts" hidden></dl>
         </div>
       </div>
     </section>
     <section id="dashboard" class="view" aria-labelledby="dashboard-title" hidden>
-      <div class="pagehead"><h1 id="dashboard-title">Protocol dashboard</h1><p>Choose a verification workflow, then check the protocol evidence when you need it. No wallet is needed for read-only inspection.</p></div>
+      <div class="pagehead"><h1 id="dashboard-title">Protocol dashboard</h1><p>Check network availability, prepare a proof or verify a saved evaluation. Read-only checks do not require a wallet.</p></div>
       <div class="workspace-start">
-        <div class="start-card start-primary"><h2>Start a private evaluation</h2><p>Generate a local proof using a synthetic sample or supported evaluation files.</p><a class="button primary" href="#studio">Open Proof Studio <span aria-hidden="true">↗</span></a></div>
+        <div class="start-card start-primary"><h2>Start a private evaluation</h2><p>Generate a proof from your model, benchmark and proving key.</p><a class="button primary" href="#studio">Open Proof Studio <span aria-hidden="true">↗</span></a></div>
         <div class="start-card"><h2>Verify an AI certificate</h2><p>Inspect a certificate, its subject and the current pinned policy.</p><a class="button" href="#verify">Open verifier</a></div>
         <div class="start-link"><a href="#passports">Agent passports <span aria-hidden="true">→</span></a><p>Inspect credentials and identity bindings.</p></div>
         <div class="start-link"><a href="#connect">Developer integrations <span aria-hidden="true">→</span></a><p>Use SDKs and MCP tools in your application.</p></div>
       </div>
-      <div class="workspace-evidence-heading"><h2>Protocol evidence</h2><p>Recorded deployment and live network status are different sources.</p></div>
+      <div class="workspace-evidence-heading"><h2>Stellar Testnet</h2><p>Read directly from the network when you need an update.</p></div>
       <div class="studio-grid">
-        <div class="panel form-stack"><h2>Reference deployment</h2><p>Recorded deployment information, not a live claim.</p><dl class="facts" id="dashboard-recorded" hidden></dl><button class="button primary" id="dashboard-refresh" type="button">Read live Testnet state</button></div>
-        <div class="panel output"><h2>Live network status</h2><p id="dashboard-status" class="status" role="status" aria-live="polite">Not checked in this session.</p><dl id="dashboard-live" class="facts" hidden></dl><a href="#verify">Evaluate a certificate against a policy</a></div>
+        <div class="panel form-stack"><h2>Atlas16 certification</h2><p>Open a saved Atlas16 proof in Nexus to review its fee and sign with Freighter. Verify the exported certificate here.</p><a class="button" href="#core-v2">Verify a Nexus certificate</a></div>
+        <div class="panel output"><h2>Live network status</h2><p id="dashboard-status" class="status" role="status" aria-live="polite">No network read yet.</p><dl id="dashboard-live" class="facts" hidden></dl><button class="button primary" id="dashboard-refresh" type="button">Read live Testnet state</button></div>
       </div>
-      
     </section>
     <section id="core-v2" class="view" aria-labelledby="core-v2-title" hidden>
-      <div class="pagehead"><h1 id="core-v2-title">Core V2 · BLS12-381</h1><p>Explore the genuine Atlas16 proof and historical Stellar Testnet certification, downstream action and revocation. Experimental development setup; not a production trust root.</p></div>
-      <div class="studio-grid">
-        <div class="panel form-stack"><h2>Recorded Testnet evidence</h2><p>The public minimum is 12 correct classifications out of 16, not the exact count. The certificate was deliberately revoked. These historical receipts are not live authorization.</p><dl class="facts" id="bls-recorded" hidden></dl><p id="bls-recorded-status" class="status" role="status" aria-live="polite">Loading recorded public evidence…</p><div class="actions"><a class="button" href="./bls-vector.json" download>Download public proof</a><a class="button" href="./bls-testnet.json" download>Download receipt</a></div><a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/bls-testnet.md">Reproduce this experiment</a></div>
-        <div class="panel form-stack"><h2>Inspect and verify proof</h2><p>Encoding inspection is local. Mathematical verification simulates a native Stellar BLS pairing check with the supplied public key. It sends only public artifacts to the Testnet RPC and does not submit a transaction.</p><button id="bls-inspect" class="button" type="button">Inspect public sample locally</button><button id="bls-verify" class="button primary" type="button">Verify sample proof on Testnet</button><p id="bls-proof-status" class="status" role="status" aria-live="polite">No check performed.</p><dl class="facts" id="bls-proof-facts" hidden></dl></div>
-      </div>
+      <div class="pagehead"><h1 id="core-v2-title">Core V2 · BLS12-381</h1><p>Verify an Atlas16 certificate or compare an evaluation with your public proof. Testnet only.</p></div>
       <section class="panel form-stack" aria-labelledby="bls-draft-title">
         <h2 id="bls-draft-title">Compare an Atlas16 evaluation draft</h2>
         <p>Choose the Nexus comparison file and the public vector produced by the native Atlas16 prover. Both commitments and the expected BLS12-381 threshold relation must match. Files stay on this device. This check does not verify a proof or authorize a certificate.</p>
@@ -236,7 +221,13 @@
         <p>Only public proof fields and identifiers are sent to the Testnet RPC for read-only checks. Never enter a secret key or use private inputs. When transaction history is available, the checker compares the direct certification call and the certificate it returned.</p>
         <p id="bls-reference-status" class="status" role="status" aria-live="polite">No certificate checked.</p><dl id="bls-reference-facts" class="facts" hidden></dl>
       </section>
-      <div class="studio-grid"><form id="bls-policy-form" class="panel form-stack"><h2>Live policy check</h2><p>Checks the pinned historical issuer and immutable policy. Enter the expected subject from an independent source; the recorded sample subject is shown for reproduction.</p><label>Expected Stellar subject<input name="subject" required autocomplete="off" spellcheck="false" maxlength="56"></label><button class="button primary" type="submit">Read certificate and evaluate policy</button><p>Testnet can reset or archive entries. An unavailable result never means authorization.</p></form><div class="panel output"><h2>Current policy result</h2><p id="bls-policy-status" class="status" role="status" aria-live="polite">Not checked in this session.</p><dl id="bls-policy-facts" class="facts" hidden></dl></div></div>
+      <details class="archive" id="core-archive"><summary>Historical Testnet records</summary>
+      <div class="studio-grid">
+        <div class="panel form-stack"><h2>Recorded Testnet evidence</h2><p>The recorded threshold comes from the published proof. This historical certificate was deliberately revoked. These historical receipts are not live authorization.</p><dl class="facts" id="bls-recorded" hidden></dl><p id="bls-recorded-status" class="status" role="status" aria-live="polite">Loading recorded public evidence…</p><div class="actions"><a class="button" href="./bls-vector.json" download>Download public proof</a><a class="button" href="./bls-testnet.json" download>Download receipt</a></div><a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/bls-testnet.md">Reproduce this experiment</a></div>
+        <div class="panel form-stack"><h2>Inspect and verify proof</h2><p>Encoding inspection is local. Mathematical verification simulates a native Stellar BLS pairing check with the supplied public key. It sends only public artifacts to the Testnet RPC and does not submit a transaction.</p><button id="bls-inspect" class="button" type="button">Inspect archived proof locally</button><button id="bls-verify" class="button primary" type="button">Verify archived proof on Testnet</button><p id="bls-proof-status" class="status" role="status" aria-live="polite">No check performed.</p><dl class="facts" id="bls-proof-facts" hidden></dl></div>
+      </div>
+      <div class="studio-grid"><form id="bls-policy-form" class="panel form-stack"><h2>Live policy check</h2><p>Checks the pinned historical issuer and immutable policy. Enter the expected subject from an independent source; the recorded subject is shown for comparison.</p><label>Expected Stellar subject<input name="subject" required autocomplete="off" spellcheck="false" maxlength="56"></label><button class="button primary" type="submit">Read certificate and evaluate policy</button><p>Testnet can reset or archive entries. An unavailable result never means authorization.</p></form><div class="panel output"><h2>Current policy result</h2><p id="bls-policy-status" class="status" role="status" aria-live="polite">Not checked in this session.</p><dl id="bls-policy-facts" class="facts" hidden></dl></div></div>
+      </details>
       <section class="panel challenge-panel" aria-labelledby="challenge-title">
         <div class="challenge-heading"><div><p class="eyebrow">ATLAS · HISTORICAL TESTNET EVIDENCE</p><h2 id="challenge-title">Private benchmark challenge</h2><p>Follow a recorded synthetic challenge from sealed commitment to proof-backed certification. This is not current chain state or permission to act.</p></div><a class="button" href="./bls-challenge-testnet.json" download>Download receipt</a></div>
         <p id="challenge-evidence-status" class="status" role="status" aria-live="polite">Loading recorded challenge evidence…</p>
@@ -331,7 +322,7 @@
           <p>Gives an AI agent twelve read-only tools over standard input and output. It holds no key and cannot sign or submit.</p>
           <pre tabindex="0" role="region" aria-label="Commands to run the MCP server"><code>npm ci --ignore-scripts
 npm run build
-node dist/packages/mcp-server/src/main.js --mode fixture</code></pre>
+node dist/packages/mcp-server/src/main.js --mode testnet</code></pre>
           <p>Use <code>--mode testnet</code> for live reads. The operator pins the contracts; an agent cannot change them.</p>
           <a class="demo-link" href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/connect/mcp-tools.md">Setup and tool reference</a></div>
         <div class="panel form-stack"><h2>Guard an operation</h2>
@@ -341,23 +332,22 @@ const { decision, performed } = await gate.guard(
   { subject, passport },
   () =&gt; publishReview(),
 );</code></pre>
-          <p>Try it offline with <code>npm run connect:demo</code>.</p>
+          <p>Set the issuer and registry pins in your application configuration.</p>
           <a class="demo-link" href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/connect/quickstart.md">Five-minute quickstart</a></div>
       </div>
       <div class="studio-grid">
         <form id="connect-form" class="panel form-stack" autocomplete="off" spellcheck="false">
           <h2>Inspect a decision</h2>
-          <label>Source<select name="mode"><option value="fixture">Recorded fixture · synthetic, no network</option><option value="testnet">Live Stellar Testnet · read-only</option></select></label>
-          <label data-connect-mode="fixture">Scenario<select name="scenario"></select></label>
-          <div class="form-stack" data-connect-mode="testnet" hidden>
-            <p>Reads the published review deployment, which was revoked and disabled on purpose. Your input goes to the public Testnet RPC.</p>
+          <div class="form-stack">
+            <p>Use a trusted Zyronix Connect configuration. Public identifiers go to the Testnet RPC. The configuration file stays in this browser.</p>
+            <label>Trusted Testnet configuration JSON<input type="file" name="config" accept=".json,application/json" required></label>
             <label>Agent subject<input name="subject" required maxlength="56"></label>
             <label>Passport ID<input name="passport" required maxlength="64"></label>
           </div>
-          <button id="connect-run" class="button primary" type="submit">Show decision</button>
+          <button id="connect-run" class="button primary" type="submit">Evaluate on Testnet</button>
         </form>
         <div class="panel output form-stack"><h2>Decision</h2>
-          <p id="connect-status" role="status" tabindex="-1" class="status">Choose a source, then show a decision.</p>
+          <p id="connect-status" role="status" tabindex="-1" class="status">Supply a trusted configuration, subject and passport ID.</p>
           <dl id="connect-facts" class="facts" hidden></dl>
           <ul id="connect-reasons" class="reasons" aria-label="Reasons" hidden></ul>
         </div>
@@ -443,12 +433,6 @@ const { decision, performed } = await gate.guard(
       </div>
       <div class="studio-grid">
         <form class="panel form-stack" id="delegate-form" autocomplete="off" spellcheck="false">
-          <div class="form-stack" id="delegate-example" hidden>
-            <h2>Explore an accepted review</h2>
-            <p>Read the recorded grant from Testnet using the published demo deployment. No wallet required.</p>
-            <button type="button" id="delegate-sample" class="button">Inspect example grant</button>
-            <a href="https://github.com/Zyronix-protocol/Zyronix/blob/main/docs/deployments/delegation-testnet.json">View historical receipt</a>
-          </div>
           <h2>Choose an operation</h2>
           <label>Task<select name="task">
             <option value="passport">Inspect a passport</option>

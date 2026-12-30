@@ -57,6 +57,7 @@ async function privateWitnessProof() {
     await page.goto(origin + '/#studio');
     await page.getByRole('button', { name: 'Generate', exact: true }).click();
     const form = page.locator('#studio-generate');
+    await form.locator('[name=contract]').fill(receipt.contract);
     await form.getByLabel('Registered profile ID').fill(receipt.profile);
     await form.getByLabel('Subject’s Stellar account').fill(subject);
     async function generate(witnessFile, review) {
@@ -385,14 +386,15 @@ async function readFailures() {
         await page.getByRole('button', { name: 'Check certificate' }).click();
       },
       before: async () => {
+        await page.locator('#verify-form [name=contract]').fill(receipt.contract);
         await page.locator('#verify-form [name=certificate]').fill(receipt.certificate);
       }, success: /./ },
     { view: 'registry', status: 'registry-status', facts: '#registry-facts', methods: ['profile', 'profile_active'],
       ready: async () => page.getByRole('button', { name: 'Look up record' }).click(),
-      before: async () => page.locator('#registry-form [name=id]').fill(receipt.profile),
+      before: async () => { await page.locator('#registry-form [name=contract]').fill(receipt.contract); await page.locator('#registry-form [name=id]').fill(receipt.profile); },
       success: /Record found/ },
     { view: 'dashboard', status: 'dashboard-status', facts: '#dashboard-live',
-      methods: ['getLedgerEntries', 'certificate', 'getLatestLedger'],
+      methods: ['getNetwork', 'getLatestLedger'],
       ready: async () => page.getByRole('button', { name: 'Read live Testnet state' }).click(),
       before: async () => {}, success: /read completed/ },
   ];
@@ -423,9 +425,10 @@ async function readFailures() {
   }
 
   await page.goto(origin + '/#core-v2');
+  await page.locator('#core-archive summary').click();
   await says(page, 'bls-recorded-status', /Recorded public artifacts loaded/);
   rpc.fault = { getLedgerEntries: 'abort' };
-  await page.getByRole('button', { name: 'Verify sample proof on Testnet' }).click();
+  await page.getByRole('button', { name: 'Verify archived proof on Testnet' }).click();
   await says(page, 'bls-proof-status', /./, 'bad');
   assert.equal(await page.locator('#bls-proof-facts').isHidden(), true);
   await page.locator('#bls-policy-form [name=subject]').fill(receipt.source);
@@ -471,7 +474,8 @@ async function privacyClearing() {
   await page.getByRole('button', { name: 'Inspect locally' }).click();
   await says(page, 'artifact-status', /Encoding checks passed/);
   await page.goto(origin + '/#core-v2');
-  await page.getByRole('button', { name: 'Inspect public sample locally' }).click();
+  await page.locator('#core-archive').evaluate(node => node.open = true);
+  await page.getByRole('button', { name: 'Inspect archived proof locally' }).click();
   await says(page, 'bls-proof-status', /Encoding checks passed/);
   const vector = JSON.parse(await readFile('tools/verify/fixtures/bls-v10-testnet/vector.json', 'utf8'));
   const comparison = {format: 'nexus-commitments-v1', draft_id: 'a'.repeat(32), relation: 'AtlasThreshold',
@@ -528,7 +532,7 @@ async function privacyClearing() {
   rpc.fault = { context: 'hold' };
   await page.goto(origin + '/#studio');
   await importProof(page, testnetPackage(sample, wallet.address));
-  while (!rpc.calls.includes('context') || await page.locator('#run-sample').isEnabled()) await page.waitForTimeout(25);
+  while (!rpc.calls.includes('context') || await page.locator('[data-mode=generate]').isEnabled()) await page.waitForTimeout(25);
   await clear();
   await says(page, 'privacy-status', /in progress/, 'bad');
   rpc.fault = {};

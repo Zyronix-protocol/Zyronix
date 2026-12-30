@@ -1,5 +1,20 @@
 # Development status — December 30, 2026
 
+## V10 wallet certification
+
+Nexus now derives a subject-bound context and certifies a saved Atlas16 proof
+with explicit Freighter review, automatic submission, confirmation and hash
+recovery. Native proving and an active matching admission remain prerequisites.
+See [Nexus](nexus.md) for the workflow. The separate BN254 Studio cannot
+generate Atlas16 vectors.
+
+A disposable Testnet signer exercised the bundled transaction path. Issuance
+[822e5d46…](https://stellar.expert/explorer/testnet/tx/822e5d4634bde14b5de95803173fee8e59ffd9d08ca29a64c0e78cfb99235d91)
+confirmed at ledger 6523015. Recovery matched without resubmission. The gate
+accepted the certificate and the exercise then revoked it at ledger 6523021.
+This checks the transaction path with a signing adapter. Freighter extension
+approval and persistence in a real organization still require an interactive run.
+
 ## V10 independent certificate handoff
 
 Nexus can prefill the six certificate fields locally from a completed public

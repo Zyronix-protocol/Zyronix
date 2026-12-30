@@ -262,10 +262,23 @@ export async function says(page, id, pattern, tone) {
   await page.locator(selector).filter({ hasText: pattern }).waitFor({ state: 'attached', timeout: 30_000 });
 }
 
+export async function generateTestProof(page) {
+  return page.evaluate(() => new Promise((resolve, reject) => {
+    const worker = new Worker('/proof-worker.js', { type: 'module' });
+    worker.onmessage = ({ data }) => {
+      worker.terminate();
+      if (data.error) reject(Error(data.error));
+      else resolve({ type: 'sample', version: 1, key: data.value.key, evaluation: data.value.evaluation });
+    };
+    worker.onerror = reject;
+    worker.postMessage({ request: { operation: 'sample' } });
+  }));
+}
+
 /** A genuine sample proof made by the shipped WASM, taken from the public download. */
 export async function downloadSample(page) {
   await page.goto(origin + '/#studio');
-  await page.getByRole('button', { name: 'Generate sample proof' }).click();
+  await importProof(page, await generateTestProof(page));
   await says(page, 'proof-status', /verified locally/, 'good');
   return downloadProof(page);
 }

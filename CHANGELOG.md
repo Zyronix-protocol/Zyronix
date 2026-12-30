@@ -2,6 +2,9 @@
 
 ## Unreleased — V10 evaluation workflow
 
+- Added Atlas16 wallet certification, automatic Testnet submission and confirmation, and transaction-hash recovery to saved Nexus evaluations.
+- Removed sample actions and preset identities from Studio, Connect and delegation. Dashboard status now comes from Testnet RPC. Historical proof tools are grouped separately.
+
 - Nexus can fill the certificate form from a public Atlas16 Testnet runner receipt. It compares the saved metric and evidence locally and sends only the reviewed identifiers after explicit save.
 
 - Added an independent Core V2 certificate-reference checker that matches the original vector, admitted profile/key, contract-derived context, native pairing, certificate and current Testnet policy against independently supplied pins. Direct certification transactions are matched to the exact Soroban call, result and issuance ledger when history is available.

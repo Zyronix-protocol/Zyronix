@@ -1,3 +1,4 @@
+import { generateTestProof, importProof } from './synthetic-testnet.mjs';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
@@ -16,7 +17,8 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   page.on('worker', worker => workers.push(worker.url()));
   await page.goto(origin);
-  await page.getByRole('link', { name: 'Run a sample proof' }).click();
+  await page.goto(origin + '/#studio');
+  await importProof(page, await generateTestProof(page));
   await page.getByRole('heading', { name: 'Proof Studio', exact: true }).waitFor();
   await page.getByText('Proof verified locally with its development key.', { exact: false }).waitFor();
   assert.ok((await page.locator('#proof-facts').innerText()).includes('4 / 4 correct'));

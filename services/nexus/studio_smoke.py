@@ -97,6 +97,34 @@ def exercise(browser, origin, width):
     atlas.get_by_text('Proof and certificate references').click()
     atlas.get_by_role('button', name='Load saved references').click()
     receipt = json.loads(Path('docs/deployments/v10-testnet.json').read_text())
+    expect(atlas.get_by_text('Certify with Freighter', exact=True)).to_be_visible()
+    if Path('dist/nexus/certification.js').is_file():
+        wallet = atlas.locator('.proof-reference .wallet-panel')
+        wallet.locator('summary').click()
+        # Exercise the actual bundle against a persisted proof. Stop at the
+        # first RPC read so the test never needs a live account or extension.
+        for name, value in {
+            'issuer': receipt['contract'], 'profile': receipt['profile'],
+            'wasm': '0' * 64, 'nonce': receipt['nonce'],
+            'hash': receipt['transactions']['certify']['hash'],
+        }.items():
+            wallet.locator(f'[name={name}]').fill(value)
+        wallet.locator('[name=publicProof]').set_input_files('tools/verify/fixtures/bls-v10-testnet/vector.json')
+        reads = []
+        def refuse_rpc(route):
+            if route.request.method == 'POST':
+                reads.append(route.request.post_data_json['method'])
+            route.abort()
+        page.route('https://soroban-testnet.stellar.org/**', refuse_rpc)
+        with page.expect_request('https://soroban-testnet.stellar.org/**', timeout=15000):
+            wallet.get_by_role('button', name='Check confirmation and save').click()
+        expect(wallet.get_by_role('status')).to_contain_text('without signing')
+        assert reads and set(reads) <= {'getNetwork', 'getLedgerEntries'}
+        expect(wallet.locator('[name=hash]')).to_have_value(receipt['transactions']['certify']['hash'])
+        expect(wallet.get_by_role('button', name='Approve in Freighter and submit')).to_be_hidden()
+        page.unroute('https://soroban-testnet.stellar.org/**', refuse_rpc)
+        wallet.locator('summary').click()
+    atlas.get_by_text('Attach an existing receipt manually').click()
     picker = atlas.locator('.receipt-import')
     writes = []
     def capture_write(request):
@@ -121,11 +149,11 @@ def exercise(browser, origin, width):
                                 'buffer': json.dumps(bad).encode()})
         expect(page.locator('#notice')).to_contain_text(reason)
         for name in expected_fields:
-            expect(atlas.locator(f'[name={name}]')).to_have_value('')
+            expect(atlas.locator(f'.certificate-reference-form [name={name}]')).to_have_value('')
     picker.set_input_files('docs/deployments/v10-testnet.json')
     expect(page.locator('#notice')).to_contain_text('Receipt fields filled locally.')
     for name, value in expected_fields.items():
-        expect(atlas.locator(f'[name={name}]')).to_have_value(value)
+        expect(atlas.locator(f'.certificate-reference-form [name={name}]')).to_have_value(value)
     assert writes == []
     atlas.get_by_role('button', name='Save certificate reference').click()
     expect(page.locator('#notice')).to_contain_text('Certificate reference saved.')

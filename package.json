@@ -8,18 +8,19 @@
   },
   "scripts": {
     "build": "tsc",
-    "test": "npm run build && node --test sdk/typescript/test/*.test.mjs",
+    "test": "npm run build && npm run nexus:build && node --test sdk/typescript/test/*.test.mjs apps/website/nexus-wallet.test.mjs",
     "cli": "node dist/cli/main.js",
     "explorer": "npm run explorer:build && python3 -m http.server 3000 --bind 0.0.0.0 --directory dist/explorer",
     "explorer:build": "node explorer/build.mjs",
-    "site:build": "node apps/website/build.mjs && node explorer/build.mjs dist/site/explorer",
+    "site:build": "npm run nexus:build && node apps/website/build.mjs && node explorer/build.mjs dist/site/explorer",
     "site": "npm run site:build && python3 -m http.server 3001 --bind 127.0.0.1 --directory dist/site",
     "test:browser": "node --test apps/website/passport-handoff.test.mjs apps/website/atlas16.test.mjs apps/website/evaluation-evidence.test.mjs && node explorer/reviews-smoke.mjs && node apps/website/browser-smoke.mjs && node apps/website/evaluation-evidence-smoke.mjs && node apps/website/browser-proof-smoke.mjs && node apps/website/studio-workflows-smoke.mjs && node apps/website/studio-challenges-smoke.mjs && node apps/website/connect-smoke.mjs && node apps/website/studio-accessibility-smoke.mjs",
     "test:connect": "npm run build && node --test packages/connect/test/*.test.mjs packages/mcp-server/test/*.test.mjs examples/zyronix-connect-starter/test/*.test.mjs examples/ai-review-gate/test/*.test.mjs",
     "conformance": "node dist/packages/connect/src/conformance-cli.js",
     "mcp": "node dist/packages/mcp-server/src/main.js",
     "connect:demo": "node dist/examples/zyronix-connect-starter/src/main.js offline",
-    "review-gate:demo": "node dist/examples/ai-review-gate/src/main.js demo"
+    "review-gate:demo": "node dist/examples/ai-review-gate/src/main.js demo",
+    "nexus:build": "esbuild services/nexus/studio/certification.js --bundle --format=esm --platform=browser --target=es2022 --outfile=dist/nexus/certification.js"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.5.0",

@@ -393,3 +393,8 @@ body[data-surface="workspace"] .registry-shortcuts button:hover { color:#fff; ba
 body[data-surface="workspace"] input::file-selector-button { color:#14213d; background:#e5eaf1; border-color:#aab5c4; }
 body[data-surface="workspace"] pre { background:#14213d; border-color:#314463; color:#fff; }
 body[data-surface="workspace"] .start-link a { color:#8b4a09; }
+
+.archive { margin-block: 1.5rem; min-width: 0; }
+.archive > summary { cursor: pointer; padding-block: 1rem; font-weight: 700; }
+.archive .studio-grid + .studio-grid { margin-top: 1rem; }
+#connect-form input[type=file] { width: 100%; min-width: 0; }
