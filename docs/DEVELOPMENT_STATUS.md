@@ -1,4 +1,14 @@
-# Development status — December 29, 2026
+# Development status — December 30, 2026
+
+## V10 independent certificate handoff
+
+Core V2 accepts a Nexus reference export and its original public Atlas16 vector.
+The verifier independently configures issuer, executable, subject and policy.
+The checker compares the canonical digests, admission/key, context, proof,
+certificate and current policy. Direct certification history is checked against
+the Testnet envelope hash, invocation, returned ID and issuance ledger. Missing
+history is reported separately. The UI is read-only. See the
+[reproduction steps](nexus.md#reproduce-the-nexus-to-core-v2-browser-check).
 
 ## V10 durable evaluation references
 

@@ -2,6 +2,8 @@
 
 ## Unreleased — V10 evaluation workflow
 
+- Added an independent Core V2 certificate-reference checker that matches the original vector, admitted profile/key, contract-derived context, native pairing, certificate and current Testnet policy against independently supplied pins. Direct certification transactions are matched to the exact Soroban call, result and issuance ledger when history is available.
+
 - Added durable Nexus public proof and Atlas16 certificate references, strict SDK encoding and commitment checks, tenant-scoped migration 006, audit events, workspace evidence export and lifecycle tests. References do not establish mathematical validity, on-chain issuance or authorization.
 
 - Added project-scoped live Nexus record counts and Atlas16 draft comparison export and local Core V2 public-vector inspection. These checks establish no on-chain authority.

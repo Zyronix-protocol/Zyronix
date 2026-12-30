@@ -17,6 +17,7 @@ import { inspectFiles, dashboardSnapshot, inspectHistory } from "./workspace.js"
 import { BlsClient } from "../../sdk/typescript/src/bls.js";
 import { inspectPublicProof } from "../../sdk/typescript/src/artifacts.js";
 import { inspectChallengeReceipt } from "./challenge-evidence.mjs";
+import { inspectReference, verifyReference, readIssuance } from "./evaluation-evidence.mjs";
 
 const el = (id) => document.getElementById(id);
 const views = ["overview", "studio", "verify", "registry", "dashboard", "artifacts", "history", "account", "privacy", "core-v2", "delegation", "passports", "challenges", "connect"];
@@ -751,6 +752,66 @@ blsDraftForm.addEventListener("submit", async event => {
 el("privacy-clear").addEventListener("click", () => {
   blsDraftForm.reset();
   clearBlsDraft("Local draft comparison cleared.");
+});
+const referenceForm = el("bls-reference-form");
+let referenceRequest = 0;
+function clearReference(message) {
+  referenceRequest++;
+  clearFacts("bls-reference-facts");
+  status("bls-reference-status", message);
+}
+for (const event of ["input", "change"]) referenceForm.addEventListener(event, () =>
+  clearReference("Ready for a new independent policy check."));
+referenceForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  clearReference("Checking public files and independent Testnet pins…");
+  const request = referenceRequest;
+  let stage = "public file inspection";
+  try {
+    const refFile = referenceForm.elements.reference.files[0];
+    const vecFile = referenceForm.elements.vector.files[0];
+    if (!refFile?.size || refFile.size > 4096 || !vecFile?.size || vecFile.size > DOCUMENT_LIMIT) {
+      throw new Error("Choose a reference file up to 4 KiB and public vector up to 128 KiB.");
+    }
+    const pins = {
+      issuer: contractAddress(input(referenceForm, "issuer")),
+      wasm: identifier(input(referenceForm, "wasm"), "issuer WASM hash"),
+      subject: subjectAddress(input(referenceForm, "subject")),
+      policy: identifier(input(referenceForm, "policy"), "policy ID"),
+    };
+    const source = subjectAddress(input(referenceForm, "source"), true);
+    const [ref, vector] = await Promise.all([refFile.text().then(JSON.parse), vecFile.text().then(JSON.parse)]);
+    await inspectReference(ref, vector, pins, inspectPublicProof);
+    if (request !== referenceRequest) return;
+    status("bls-reference-status", "Public digest and statement match. Reading live Testnet issuer, profile, certificate and policy…");
+    stage = "live Testnet profile and policy check";
+    const client = new BlsClient(pins.issuer, source);
+    const result = await verifyReference(client, ref, vector, pins);
+    if (request !== referenceRequest) return;
+    stage = "certification transaction check";
+    const issuance = await readIssuance(client, ref, vector, result.cert);
+    if (request !== referenceRequest) return;
+    renderFacts("bls-reference-facts", [["Independent issuer", pins.issuer], ["Independent policy", pins.policy],
+      ["Expected subject", pins.subject], ["Proof digest", ref.proof_sha256],
+      ["Admitted key and commitments", "Match"], ["Native pairing", "Accepted"],
+      ["Certificate", ref.certificate], ["Metric", result.cert.metric + " / 16"],
+      ["Issued at ledger", result.cert.issued_at], ["Revoked", result.cert.revoked ? "Yes" : "No"],
+      ["Profile active", result.active ? "Yes" : "No"], ["Policy minimum", result.policy.minimum],
+      ["Current policy simulation", result.satisfied ? "Satisfied" : "Denied"],
+      ["Issuance transaction", issuance === "matched" ? "Matched proof and certificate" : "History unavailable. Issuance transaction unconfirmed."],
+      ["Transaction hash from file", ref.transaction_hash]]);
+    status("bls-reference-status", result.satisfied
+      ? "Policy satisfied at simulation time only. Experimental Testnet issuer; no runtime inference."
+      : "Policy denied. No authorization established.", result.satisfied ? "good" : "bad");
+  } catch (error) {
+    if (request !== referenceRequest) return;
+    const reason = error instanceof Error ? error.message : "The service did not return a usable response. Retry the check.";
+    status("bls-reference-status", "Could not complete the " + stage + ". " + reason + " No authorization established.", "bad");
+  }
+});
+el("privacy-clear").addEventListener("click", () => {
+  referenceForm.reset();
+  clearReference("Local reference check cleared.");
 });
 const blsForm=el("bls-policy-form");let blsPolicyRequest=0;
 blsForm.addEventListener("submit",async event=>{

@@ -220,6 +220,22 @@
         </form>
         <p id="bls-draft-status" class="status" role="status" aria-live="polite">No draft compared.</p><dl id="bls-draft-facts" class="facts" hidden></dl>
       </section>
+      <section class="panel form-stack" aria-labelledby="bls-reference-title">
+        <h2 id="bls-reference-title">Verify a saved evaluation certificate</h2>
+        <p>Import the exported Nexus certificate reference and original public Atlas16 vector. Enter the issuer, WASM hash, subject and policy from an independent trusted source, not the reference. Checks the admitted key, native proof pairing, live certificate and policy; submits no transaction.</p>
+        <form id="bls-reference-form" class="form-stack" autocomplete="off" spellcheck="false">
+          <label>Nexus certificate reference JSON<input type="file" name="reference" accept=".json,application/json" required></label>
+          <label>Original public Atlas16 vector JSON<input type="file" name="vector" accept=".json,application/json" required></label>
+          <label>Expected issuer contract<input name="issuer" required maxlength="56"></label>
+          <label>Expected issuer WASM SHA-256<input name="wasm" required maxlength="64"></label>
+          <label>Expected certificate subject<input name="subject" required maxlength="56"></label>
+          <label>Expected policy ID<input name="policy" required maxlength="64"></label>
+          <label>Public simulation account (G address only)<input name="source" required maxlength="56"></label>
+          <button class="button primary" type="submit">Check live Testnet policy</button>
+        </form>
+        <p>Only public proof fields and identifiers are sent to the Testnet RPC for read-only checks. Never enter a secret key or use private inputs. When transaction history is available, the checker compares the direct certification call and the certificate it returned.</p>
+        <p id="bls-reference-status" class="status" role="status" aria-live="polite">No certificate checked.</p><dl id="bls-reference-facts" class="facts" hidden></dl>
+      </section>
       <div class="studio-grid"><form id="bls-policy-form" class="panel form-stack"><h2>Live policy check</h2><p>Checks the pinned historical issuer and immutable policy. Enter the expected subject from an independent source; the recorded sample subject is shown for reproduction.</p><label>Expected Stellar subject<input name="subject" required autocomplete="off" spellcheck="false" maxlength="56"></label><button class="button primary" type="submit">Read certificate and evaluate policy</button><p>Testnet can reset or archive entries. An unavailable result never means authorization.</p></form><div class="panel output"><h2>Current policy result</h2><p id="bls-policy-status" class="status" role="status" aria-live="polite">Not checked in this session.</p><dl id="bls-policy-facts" class="facts" hidden></dl></div></div>
       <section class="panel challenge-panel" aria-labelledby="challenge-title">
         <div class="challenge-heading"><div><p class="eyebrow">ATLAS · HISTORICAL TESTNET EVIDENCE</p><h2 id="challenge-title">Private benchmark challenge</h2><p>Follow a recorded synthetic challenge from sealed commitment to proof-backed certification. This is not current chain state or permission to act.</p></div><a class="button" href="./bls-challenge-testnet.json" download>Download receipt</a></div>

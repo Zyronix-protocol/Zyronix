@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { BlsClient } from "../dist/sdk/typescript/src/bls.js";
+import { inspectPublicProof } from "../dist/sdk/typescript/src/artifacts.js";
+import { ATLAS_RELATION, digest, inspectReference, verifyReference, readIssuance } from "../apps/website/evaluation-evidence.mjs";
 
 const read = name => JSON.parse(readFileSync(new URL(name, import.meta.url)));
 const receipt = read("../docs/deployments/v10-testnet.json");
@@ -26,6 +28,20 @@ assert.equal(cert.metric, vector.evaluation.minimum_correct);
 assert.equal(cert.issued_at, receipt.transactions.certify.ledger);
 assert.equal(cert.revoked, true);
 assert.equal(await client.blsSatisfies(receipt.policy, receipt.certificate, subject), false);
+const pins = {issuer, subject, wasm: "6dfd6997aa96913cab19718fec4c0c3a44df8b3290e9dc62811d06c0ae368650", policy: "8182fd8a76374d1fe0d32ceb345f37e3fa95db88dade8c1136d8afacbaa555cb"};
+const e = vector.evaluation;
+const reference = {format: "nexus-certificate-reference-v1", draft_id: "1".repeat(32), relation: ATLAS_RELATION,
+  model_commitment: e.model_commitment, benchmark_commitment: e.benchmark_commitment,
+  proof_sha256: await digest(vector), key_sha256: await digest(vector.key), context: e.context,
+  evidence: e.evidence, metric: e.minimum_correct, issuer, subject, profile: receipt.profile,
+  certificate: receipt.certificate, nonce: receipt.nonce, transaction_hash: receipt.transactions.certify.hash};
+await inspectReference(reference, vector, pins, inspectPublicProof);
+const handoff = await verifyReference(client, reference, vector, pins);
+assert.equal(handoff.cert.revoked, true);
+assert.equal(handoff.satisfied, false);
+assert.equal(await readIssuance(client, reference, vector, handoff.cert), "matched");
+console.log("PASS Testnet transaction hash, exact certify invocation, returned certificate and ledger");
+console.log("PASS generic Nexus reference handoff to independently pinned live profile and policy");
 for (const [name, tx] of Object.entries(receipt.transactions)) {
   const result = await client.server.getTransaction(tx.hash);
   assert.equal(result.status, "SUCCESS");

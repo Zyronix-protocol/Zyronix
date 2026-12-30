@@ -338,3 +338,37 @@ return 409, and cross-organization access is unavailable. Digests use
 SHA-256 over sorted compact ASCII JSON. An existing resource version's profile
 pin, if present, must agree with the certificate reference. The SQLite
 migration preserves historic drafts and adds tenant-scoped foreign keys.
+
+To check an export in the public workspace, open **Core V2 → Verify a saved
+evaluation certificate**. Supply the two files and independently sourced
+issuer, executable SHA-256, subject and policy ID, plus a public Testnet
+simulation account. The application compares both SHA-256 digests, the public
+statement, the live admitted profile and key, the contract-derived context,
+native pairing, the current certificate and the selected policy. A revoked,
+disabled, mismatched or unavailable state never establishes authorization.
+The check sends only public data to the Testnet RPC and submits no transaction.
+A successful simulation is an observation, not an atomic snapshot or proof
+of future authorization. For direct single-operation certifications with available
+history, the checker recomputes the Testnet transaction hash, compares the
+exact Soroban invocation (including the proof), and checks both the returned
+certificate ID and issuance ledger. Mismatches stop the check. An unavailable
+historical record is labelled separately from the current policy simulation.
+
+### Reproduce the Nexus to Core V2 browser check
+
+At the repository root, build the SDK and site with `npm run build` and
+`npm run site:build`. Start a loopback server with
+`python3 -m http.server 3014 --bind 127.0.0.1 --directory dist/site`.
+With Python and Node Playwright Chromium installed, run in another shell:
+
+```sh
+export ZYRONIX_REFERENCE_DIR="$(mktemp -d)"
+python -m services.nexus.studio_smoke &&
+  ZYRONIX_LIVE_REFERENCE=1 node apps/website/evaluation-evidence-smoke.mjs
+```
+
+This exercises two actual downloads from a temporary Nexus tenant, then
+checks them at 390 and 1280 pixels. It uses the published, deliberately
+revoked V10 fixture. Expect a matching transaction, accepted proof and denied
+policy. The live exercise requires retained Testnet state and transaction
+history. The default browser suite exercises local mismatch rejection offline.

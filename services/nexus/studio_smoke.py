@@ -114,6 +114,13 @@ def exercise(browser, origin, width):
     assert reference['format'] == 'nexus-certificate-reference-v1'
     assert reference['certificate'] == receipt['certificate']
     assert reference['metric'] == evaluation['minimum_correct']
+    # Optional bridge for the public workspace browser regression. Export the
+    # actual download from this temporary tenant, with no session material.
+    export_dir = os.environ.get('ZYRONIX_REFERENCE_DIR')
+    if export_dir:
+        destination = Path(export_dir)
+        destination.mkdir(parents=True, exist_ok=True)
+        download.value.save_as(destination / f'reference-{width}.json')
     model_card = page.locator('#models .resource-card').filter(has_text='Synthetic model')
     model_card.get_by_text('View versions').click()
     expect(model_card.locator('.version-history li')).to_have_count(1)
