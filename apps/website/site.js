@@ -359,7 +359,13 @@ el("sign-transaction").addEventListener("click", async () => {
   }
 });
 
+function readSource(form, fallback = "") {
+  try { return subjectAddress(input(form, "source") || fallback, true); }
+  catch { throw Error("Enter a public Stellar G account for the unsigned Testnet read."); }
+}
+
 function openCertificate(values) {
+  field(verifyForm, "source").value = "";
   for (const name of ["contract", "certificate", "subject", "policy", "version"]) field(verifyForm, name).value = values[name] ?? "";
   navigate("verify");
   void checkCertificate();
@@ -369,7 +375,7 @@ let verifyRequest = 0;
 async function checkCertificate() {
   const request = ++verifyRequest;
   clearFacts("verify-facts");
-  el("verify-profile").hidden = el("verify-transaction").hidden = true;
+  el("verify-profile").hidden = true;
   status("verify-status", "Reading the selected contract from Stellar Testnet…");
   try {
     const values = {
@@ -384,7 +390,8 @@ async function checkCertificate() {
     if (values.version && !values.policy) throw new Error("Enter a policy ID to check a specific policy version.");
     const receipt = await getReceipt();
     const reference = values.contract === receipt.contract;
-    const client = new ZyronixClient(values.contract, receipt.source);
+    const source = readSource(verifyForm, values.subject);
+    const client = new ZyronixClient(values.contract, source);
     if (reference) await assertCompatibleVerifier(client, receipt.wasm_sha256);
     const certificate = await client.certificate(values.certificate);
     if (!certificate) throw new Error("This certificate is unavailable on Testnet.");
@@ -413,12 +420,10 @@ async function checkCertificate() {
     el("verify-profile").hidden = false;
     el("verify-profile").onclick = (event) => {
       event.preventDefault();
+      field(registryForm, "source").value = source;
       openRecord(values.contract, "profile", certificate.profile);
     };
-    if (reference && values.certificate === receipt.certificate) {
-      el("verify-transaction").href = transactionURL(receipt.transactions.certify.hash);
-      el("verify-transaction").hidden = false;
-    }
+
     status("verify-status", `${verdict.label}. ${verdict.description}`, verdict.style);
   } catch (error) {
     if (request === verifyRequest) status("verify-status", displayError(error), "bad");
@@ -452,8 +457,7 @@ async function checkRecord() {
     const contract = contractAddress(input(registryForm, "contract"));
     const id = identifier(input(registryForm, "id"), "record ID");
     const kind = recordType(input(registryForm, "kind"));
-    const receipt = await getReceipt();
-    const client = new ZyronixClient(contract, receipt.source);
+    const client = new ZyronixClient(contract, readSource(registryForm));
     let facts;
     if (kind === "profile") {
       const profile = await client.profile(id);
@@ -477,15 +481,27 @@ async function checkRecord() {
     if (request !== recordRequest) return;
     if (!facts) throw new Error("The contract returned no record for this ID.");
     renderFacts("registry-facts", [["Record ID", id], ...facts]);
-    status("registry-status", contract === receipt.contract
-      ? "Record found on the reference Testnet deployment."
-      : "Record found on a custom contract. Verify its provenance independently.");
+    status("registry-status", "Record found. Verify the issuer and executable independently.");
   } catch (error) {
     if (request === recordRequest) status("registry-status", displayError(error), "bad");
   }
 }
 
 registryForm.addEventListener("submit", (event) => { event.preventDefault(); void checkRecord(); });
+function invalidateVerification() {
+  verifyRequest++;
+  clearFacts("verify-facts");
+  el("verify-profile").hidden = true;
+  el("verify-profile").onclick = null;
+  status("verify-status", "Check the current certificate details to see a result.");
+}
+function invalidateRegistry() {
+  recordRequest++;
+  clearFacts("registry-facts");
+  status("registry-status", "Look up the current record to see a result.");
+}
+verifyForm.addEventListener("input", invalidateVerification);
+registryForm.addEventListener("input", invalidateRegistry);
 const query = new URLSearchParams(location.search);
 if (query.has("contract") && query.has("certificate") && (!location.hash || location.hash === "#verify")) {
   openCertificate(Object.fromEntries(query));
@@ -586,6 +602,10 @@ el("account-clear").addEventListener("click", clearAccount);
 el("privacy-clear").addEventListener("click", () => {
   if (studioBusy) { status("privacy-status", "A proof or wallet operation is in progress. Clear after it finishes.", "bad"); return; }
   clearProof();
+  verifyForm.reset();
+  registryForm.reset();
+  invalidateVerification();
+  invalidateRegistry();
   generateForm.reset();
   importForm.reset();
   el("draft-file").value = "";

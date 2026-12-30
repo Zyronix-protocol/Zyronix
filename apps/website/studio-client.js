@@ -141,7 +141,7 @@ export async function assertCompatibleVerifier(client, expectedHash) {
 }
 
 export async function loadProfileBinding(binding, receipt) {
-  const client = new ZyronixClient(binding.contract, receipt.source);
+  const client = new ZyronixClient(binding.contract, binding.subject);
   await assertCompatibleVerifier(client, receipt.wasm_sha256);
   const [profile, active, context] = await Promise.all([
     client.profile(binding.profile), client.profileActive(binding.profile),

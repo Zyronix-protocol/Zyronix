@@ -190,6 +190,7 @@ async function labelsContrastReflow() {
 
   await page.goto(origin + '/#verify');
   await page.locator('#verify-form [name=contract]').fill(receipt.contract);
+  await page.locator('#verify-form [name=source]').fill(receipt.source);
   await page.locator('#verify-form [name=certificate]').fill(receipt.certificate);
   await page.getByRole('button', { name: 'Check certificate' }).click();
   await page.locator('#verify-facts').waitFor();

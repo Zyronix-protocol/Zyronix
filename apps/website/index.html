@@ -141,12 +141,13 @@
       </div>
     </section>
     <section id="verify" class="view" aria-labelledby="verify-title" hidden>
-      <div class="pagehead"><h1 id="verify-title">Verify a certificate</h1><p>Read live Testnet state. Get the expected subject from the application or person asking for verification.</p></div>
+      <div class="pagehead"><h1 id="verify-title">Verify a certificate</h1><p>Check a BN254 certificate on Testnet. Confirm the expected subject independently. For a Nexus Atlas16 certificate, <a href="#core-v2">use Core V2</a>.</p></div>
       <div class="studio-grid">
         <form class="panel form-stack" id="verify-form">
           <h2>Certificate details</h2>
           <label>Verifier contract <input name="contract" maxlength="56" required autocomplete="off" spellcheck="false"></label>
           <label>Certificate ID <input name="certificate" maxlength="64" required autocomplete="off" spellcheck="false"></label>
+          <label>Public source account for unsigned reads <input name="source" maxlength="56" autocomplete="off" spellcheck="false" placeholder="G… or use the expected G account below"></label>
           <label>Expected subject <input name="subject" maxlength="56" autocomplete="off" spellcheck="false"></label>
           <label>Policy ID <input name="policy" maxlength="64" autocomplete="off" spellcheck="false"></label>
           <label>Policy version <input name="version" type="number" min="1" max="4294967295" placeholder="Current version"></label>
@@ -156,7 +157,7 @@
           <h2>Verification result</h2>
           <p class="status" id="verify-status" role="status" aria-live="polite">Enter the contract and certificate ID.</p>
           <dl class="facts" id="verify-facts" hidden></dl>
-          <div class="actions"><a id="verify-profile" href="#registry" hidden>Inspect its profile</a><a id="verify-transaction" hidden target="_blank" rel="noopener noreferrer">View issuance transaction</a></div>
+          <div class="actions"><a id="verify-profile" href="#registry" hidden>Inspect its profile</a></div>
         </div>
       </div>
     </section>
@@ -166,6 +167,7 @@
         <div class="panel form-stack">
           <form class="form-stack" id="registry-form">
             <label>Verifier contract <input name="contract" maxlength="56" required autocomplete="off" spellcheck="false"></label>
+            <label>Public source account for unsigned reads <input name="source" required maxlength="56" autocomplete="off" spellcheck="false" placeholder="G…"></label>
             <label>Record type <select name="kind"><option value="profile">Profile</option><option value="model">Model</option><option value="benchmark">Benchmark</option><option value="policy">Policy</option></select></label>
             <label>Record ID <input name="id" maxlength="64" required autocomplete="off" spellcheck="false"></label>
             <button class="button primary" type="submit">Look up record</button>

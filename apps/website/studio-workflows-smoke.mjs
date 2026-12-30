@@ -387,11 +387,12 @@ async function readFailures() {
       },
       before: async () => {
         await page.locator('#verify-form [name=contract]').fill(receipt.contract);
+        await page.locator('#verify-form [name=source]').fill(receipt.source);
         await page.locator('#verify-form [name=certificate]').fill(receipt.certificate);
       }, success: /./ },
     { view: 'registry', status: 'registry-status', facts: '#registry-facts', methods: ['profile', 'profile_active'],
       ready: async () => page.getByRole('button', { name: 'Look up record' }).click(),
-      before: async () => { await page.locator('#registry-form [name=contract]').fill(receipt.contract); await page.locator('#registry-form [name=id]').fill(receipt.profile); },
+      before: async () => { await page.locator('#registry-form [name=contract]').fill(receipt.contract); await page.locator('#registry-form [name=source]').fill(receipt.source); await page.locator('#registry-form [name=id]').fill(receipt.profile); },
       success: /Record found/ },
     { view: 'dashboard', status: 'dashboard-status', facts: '#dashboard-live',
       methods: ['getNetwork', 'getLatestLedger'],
@@ -406,6 +407,14 @@ async function readFailures() {
         rpc.fault = {};
         await ready();
         await page.locator(facts).waitFor();
+        if (view !== 'dashboard') {
+          const source = page.locator('#' + view + '-form [name=source]');
+          await source.fill('');
+          assert.equal(await page.locator(facts).isHidden(), true, 'editing clears the previous read');
+          await source.fill(receipt.source);
+          await ready();
+          await page.locator(facts).waitFor();
+        }
         rpc.fault = { [method]: mode };
         await ready();
         await says(page, status, /./, 'bad').catch(error => { throw new Error(`${view} ${method} ${mode}`, { cause: error }); });
