@@ -2,6 +2,8 @@
 
 ## V10 independent certificate handoff
 
+Nexus can prefill the six certificate fields locally from a completed public
+Atlas16 Testnet runner receipt. The user reviews them before saving.
 Core V2 accepts a Nexus reference export and its original public Atlas16 vector.
 The verifier independently configures issuer, executable, subject and policy.
 The checker compares the canonical digests, admission/key, context, proof,

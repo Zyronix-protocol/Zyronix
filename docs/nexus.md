@@ -322,7 +322,12 @@ mathematical validity, current network state or policy authorization.
   verification key or private witness. Preserve the public vector separately.
 - For Atlas16, load the saved reference and record the canonical Testnet issuer,
   profile, certificate, subject, nonce and transaction hash from your own
-  certification output. These identifiers are user assertions. Nexus does not
+  certification output. Alternatively, choose the public Testnet runner receipt
+  in **Fill from a public Atlas16 Testnet receipt**. The browser checks internal
+  consistency, relation, metric and evidence before filling the six fields.
+  Replacing a receipt clears previous values. Review the identifiers and select
+  **Save certificate reference**. Only these text fields are submitted. The
+  receipt stays local. These identifiers are user assertions. Nexus does not
   submit transactions or check the chain. The reference is immutable.
 - Export the certificate reference for independent examination. Use the original
   public vector and separately trusted issuer/WASM, subject and policy pins.

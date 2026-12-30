@@ -97,14 +97,40 @@ def exercise(browser, origin, width):
     atlas.get_by_text('Proof and certificate references').click()
     atlas.get_by_role('button', name='Load saved references').click()
     receipt = json.loads(Path('docs/deployments/v10-testnet.json').read_text())
-    for name, value in {
+    picker = atlas.locator('.receipt-import')
+    writes = []
+    def capture_write(request):
+        if request.method == 'POST' and request.url.endswith('/certificate'):
+            writes.append(request.post_data_json)
+    page.on('request', capture_write)
+    expected_fields = {
         'issuer': receipt['contract'], 'profile_id': receipt['profile'],
         'certificate_id': receipt['certificate'], 'subject': receipt['source'],
         'nonce_hex': receipt['nonce'], 'transaction_hash': receipt['transactions']['certify']['hash'],
-    }.items():
-        atlas.locator(f'[name={name}]').fill(value)
+    }
+    # Imported JSON stays local. A rejected replacement clears earlier values.
+    picker.set_input_files('docs/deployments/v10-testnet.json')
+    expect(page.locator('#notice')).to_contain_text('Receipt fields filled locally.')
+    for bad, reason in [
+        ({**receipt, 'network': 'mainnet'}, 'completed Atlas16 Testnet'),
+        ({**receipt, 'stored': {**receipt['stored'], 'metric': 1}}, 'metric or evidence differs'),
+        ({**receipt, 'stored': {**receipt['stored'], 'evidence': '0' * 64}}, 'metric or evidence differs'),
+        ({**receipt, 'nonce': '0' * 64}, 'consistent issuance fields'),
+    ]:
+        picker.set_input_files({'name': 'invalid.json', 'mimeType': 'application/json',
+                                'buffer': json.dumps(bad).encode()})
+        expect(page.locator('#notice')).to_contain_text(reason)
+        for name in expected_fields:
+            expect(atlas.locator(f'[name={name}]')).to_have_value('')
+    picker.set_input_files('docs/deployments/v10-testnet.json')
+    expect(page.locator('#notice')).to_contain_text('Receipt fields filled locally.')
+    for name, value in expected_fields.items():
+        expect(atlas.locator(f'[name={name}]')).to_have_value(value)
+    assert writes == []
     atlas.get_by_role('button', name='Save certificate reference').click()
     expect(page.locator('#notice')).to_contain_text('Certificate reference saved.')
+    assert writes == [expected_fields]
+    page.remove_listener('request', capture_write)
     atlas.get_by_text('Proof and certificate references').click()
     atlas.get_by_role('button', name='Load saved references').click()
     expect(atlas).to_contain_text('Current status unknown')

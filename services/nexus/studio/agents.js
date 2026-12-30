@@ -330,6 +330,64 @@ function publicVector(value, draft) {
   return value;
 }
 
+// Read the public runner receipt locally. The receipt is an untrusted hint:
+// live issuer, proof and policy checks still happen in Core V2.
+function certificateFields(receipt, proof) {
+  const stored = receipt?.stored;
+  const tx = receipt?.transactions?.certify;
+  const hex = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
+  if (receipt?.network !== 'testnet' || receipt.completed !== true ||
+      receipt.relation !== 'atlas16-bls12-381-threshold-v1' || receipt.relation !== proof.relation ||
+      !Array.isArray(stored?.relation) || stored.relation.length !== 1 || stored.relation[0] !== 'AtlasThreshold' ||
+      !Number.isSafeInteger(tx?.ledger) || tx.ledger <= 0 || stored.issued_at !== tx.ledger ||
+      typeof receipt.contract !== 'string' || !/^C[A-Z2-7]{55}$/.test(receipt.contract) ||
+      typeof receipt.source !== 'string' || !/^G[A-Z2-7]{55}$/.test(receipt.source) ||
+      ![receipt.profile, receipt.certificate, receipt.nonce, tx.hash].every(hex) ||
+      stored.profile !== receipt.profile || stored.subject !== receipt.source || stored.nonce !== receipt.nonce) {
+    throw Error('Choose a completed Atlas16 Testnet runner receipt with consistent issuance fields.');
+  }
+  if (stored.metric !== proof.metric || stored.evidence !== proof.evidence_hex) {
+    throw Error('Receipt metric or evidence differs from this saved proof.');
+  }
+  return {
+    issuer: receipt.contract, profile_id: receipt.profile, certificate_id: receipt.certificate,
+    subject: stored.subject, nonce_hex: stored.nonce, transaction_hash: tx.hash,
+  };
+}
+
+function mountReceiptImport(row, form, proof) {
+  const label = document.createElement('label');
+  label.textContent = 'Fill from a public Atlas16 Testnet receipt (optional, read locally)';
+  const picker = document.createElement('input');
+  picker.type = 'file';
+  picker.accept = '.json,application/json';
+  picker.className = 'receipt-import';
+  label.append(picker);
+  const note = document.createElement('p');
+  note.textContent = 'Review all six identifiers before saving. A receipt cannot establish current certificate status.';
+  picker.onchange = () => {
+    const file = picker.files[0];
+    if (!file) return;
+    form.reset();
+    run(async () => {
+      try {
+        if (!file.size || file.size > 128 * 1024) throw Error('Choose a public receipt up to 128 KiB.');
+        let receipt;
+        try { receipt = JSON.parse(await file.text()); }
+        catch { throw Error('The selected receipt could not be read as JSON.'); }
+        const fields = certificateFields(receipt, proof);
+        if (!form.isConnected) return;
+        for (const [name, value] of Object.entries(fields)) form.elements.namedItem(name).value = value;
+        return 'Receipt fields filled locally. Review before saving. Live status is unknown.';
+      } finally {
+        picker.value = '';
+      }
+    });
+  };
+  // Keep the file picker outside the form. Only the six text fields may be sent.
+  row.append(label, note);
+}
+
 function mountEvaluationEvidence(card, draft, canWrite) {
   const path = organizationPath() + '/evaluations/' + draft.id + '/proofs';
   const details = document.createElement('details');
@@ -427,6 +485,7 @@ function mountEvaluationEvidence(card, draft, canWrite) {
             return 'Certificate reference saved. Check live chain state independently.';
           });
         };
+        mountReceiptImport(row, form, proof);
         row.append(form);
       }
       list.append(row);
