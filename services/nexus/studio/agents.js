@@ -550,6 +550,76 @@ function walletPanel(parent, draft, proof, proofPath) {
   };
 }
 
+function verificationPanel(row, reference) {
+  const panel = document.createElement('details');
+  panel.className = 'wallet-panel certificate-check';
+  panel.innerHTML = `<summary>Check certificate and policy on Testnet</summary>
+    <form class="form-stack" autocomplete="off" spellcheck="false">
+      <p>Get these expectations independently. The unsigned check uses your signed-in public account and sends public proof data to Testnet.</p>
+      <label>Expected issuer contract<input name="issuer" required pattern="C[A-Z2-7]{55}" maxlength="56"></label>
+      <label>Expected issuer WASM SHA-256<input name="wasm" required pattern="[a-f0-9]{64}" maxlength="64"></label>
+      <label>Expected subject<input name="subject" required pattern="[GC][A-Z2-7]{55}" maxlength="56"></label>
+      <label>Expected policy ID<input name="policy" required pattern="[a-f0-9]{64}" maxlength="64"></label>
+      <label>Original public vector JSON<input type="file" name="vector" required accept=".json,application/json"></label>
+      <button type="submit">Verify saved certificate</button>
+    </form>
+    <p role="status" aria-live="polite"></p><dl hidden></dl>`;
+  row.append(panel);
+  const form = panel.querySelector('form'), list = panel.querySelector('dl');
+  const notice = panel.querySelector('[role=status]');
+  const source = session.account, current = generation;
+  let revision = 0;
+  function reset() {
+    revision++;
+    list.hidden = true;
+    list.replaceChildren();
+    notice.textContent = 'No current verification result.';
+  }
+  reset();
+  form.oninput = reset;
+  form.onsubmit = event => {
+    event.preventDefault();
+    reset();
+    const request = revision;
+    const active = () => request === revision && current === generation && panel.isConnected;
+    run(async () => {
+      notice.textContent = 'Checking proof, issuer, certificate and policy…';
+      try {
+        const {vector: file, ...pins} = Object.fromEntries(new FormData(form));
+        if (!file?.size || file.size > 128 * 1024) throw Error('Choose a public vector up to 128 KiB.');
+        const vector = JSON.parse(await file.text());
+        const tools = await walletTools();
+        if (!active()) return;
+        const result = await tools.checkSavedCertificate(reference, vector, pins, source);
+        if (!active()) return;
+        const {cert, policy, active: enabled, satisfied, issuance} = result;
+        for (const [name, value] of [
+          ['Observed', new Date().toLocaleString()], ['Admitted key and commitments', 'Match'],
+          ['Native pairing', 'Accepted'], ['Certificate', reference.certificate],
+          ['Issued at ledger', cert.issued_at], ['Revoked', cert.revoked ? 'Yes' : 'No'],
+          ['Profile active', enabled ? 'Yes' : 'No'], ['Certified minimum', cert.metric + ' / 16'],
+          ['Policy minimum', policy.minimum], ['Policy simulation', satisfied ? 'Satisfied' : 'Denied'],
+          ['Issuance transaction', issuance === 'matched' ? 'Matched' : 'Unconfirmed · history unavailable'],
+        ]) {
+          const term = document.createElement('dt'), detail = document.createElement('dd');
+          term.textContent = name; detail.textContent = value;
+          list.append(term, detail);
+        }
+        list.hidden = false;
+        notice.textContent = satisfied ? 'Policy satisfied at simulation time only. Recheck before use.' :
+          'Policy denied. Do not authorize this evaluation.';
+      } catch (error) {
+        if (!active()) return;
+        notice.textContent = 'Verification incomplete. Do not authorize. ' +
+          (error instanceof SyntaxError ? 'Choose valid public JSON.' :
+            error.message === 'Ledger entries require restoration' ?
+              'The issuer needs archived ledger entries restored. Contact its operator and retry.' : error.message);
+      }
+      return 'Certificate check finished. Review the result on the evaluation.';
+    });
+  };
+}
+
 function mountEvaluationEvidence(card, draft, canWrite) {
   const path = organizationPath() + '/evaluations/' + draft.id + '/proofs';
   if (canWrite && draft.relation === 'AtlasThreshold' && draft.model_commitment && draft.benchmark_commitment)
@@ -613,15 +683,17 @@ function mountEvaluationEvidence(card, draft, canWrite) {
         const exportButton = document.createElement('button');
         exportButton.type = 'button'; exportButton.className = 'quiet';
         exportButton.textContent = 'Download certificate reference';
-        exportButton.onclick = () => downloadJson('nexus-certificate-' + draft.id + '.json', {
+        const reference = {
           format: 'nexus-certificate-reference-v1', draft_id: draft.id, relation: proof.relation,
           model_commitment: draft.model_commitment, benchmark_commitment: draft.benchmark_commitment,
           proof_sha256: proof.proof_id, key_sha256: proof.key_sha256, context: proof.context_hex,
           evidence: proof.evidence_hex, metric: proof.metric, issuer: proof.issuer, profile: proof.profile_id,
           certificate: proof.certificate_id, subject: proof.subject, nonce: proof.nonce_hex,
           transaction_hash: proof.transaction_hash,
-        });
+        };
+        exportButton.onclick = () => downloadJson('nexus-certificate-' + draft.id + '.json', reference);
         row.append(certificate, transaction, exportButton);
+        verificationPanel(row, reference);
       } else if (canWrite && proof.relation === 'atlas16-bls12-381-threshold-v1') {
         walletPanel(row, draft, proof, path);
         const manual = document.createElement('details');
@@ -848,17 +920,40 @@ function render(record, path) {
   el('records').append(card);
 }
 
-submit('challenge', async ({account}) => {
+async function requestChallenge(account) {
+  challenge = null;
   el('exchange').hidden = true;
   el('exchange').reset();
   challenge = await api('/v1/auth/challenge', {account});
   el('message').textContent = challenge.message;
   el('exchange').hidden = false;
+  return 'Review the origin, account and expiry before signing.';
+}
+submit('challenge', ({account}) => requestChallenge(account));
+el('challenge').oninput = () => {
+  challenge = null;
+  el('exchange').hidden = true;
+  el('exchange').reset();
+  el('message').replaceChildren();
+};
+el('wallet-connect').onclick = () => run(async () => {
+  const tools = await walletTools();
+  const address = await tools.account();
+  el('challenge').elements.account.value = address;
+  return requestChallenge(address);
 });
-submit('exchange', async ({signature}) => {
+async function exchangeSignature(signature) {
   const data = await api('/v1/auth/exchange', {challenge_id: challenge.challenge_id, signature});
   clearSession();
   await openSession(data);
+}
+submit('exchange', ({signature}) => exchangeSignature(signature));
+el('wallet-login').onclick = () => run(async () => {
+  const tools = await walletTools();
+  const pending = challenge;
+  const signature = await tools.signLogin(pending, el('challenge').elements.account.value, location.origin);
+  if (!pending || pending !== challenge) throw Error('Request a fresh challenge.');
+  return exchangeSignature(signature);
 });
 submit('newOrg', async ({title}) => {
   const org = await api(orgs, {name: title.trim()});

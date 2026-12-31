@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Account, Keypair, Networks, Operation, TransactionBuilder } from '@stellar/stellar-sdk';
 import { digest } from './evaluation-evidence.mjs';
-import { validateVector, submit, confirm } from '../../dist/nexus/certification.js';
+import { signLogin, validateVector, submit, confirm } from '../../dist/nexus/certification.js';
 
 test('saved Atlas16 proof must match the vector, evaluation and public commitments', async () => {
   const vector = JSON.parse(await readFile('tools/verify/fixtures/bls-v10-testnet/vector.json', 'utf8'));
@@ -80,4 +80,40 @@ test('wallet rejection, a changed account, invalid signature and lost membership
     }), new RegExp(reason));
     assert.deepEqual(events, []);
   }
+});
+
+test('Nexus signs only an exact current Testnet login for this browser and account', async () => {
+  const address = Keypair.random().publicKey(), origin = 'http://127.0.0.1:8090';
+  const network = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(Networks.TESTNET))).toString('hex');
+  const nonce = 'ab'.repeat(32);
+  function request(expires) {
+    return { account: address, origin, network_id: network, challenge_id: nonce,
+      signing_method: 'stellar-sep-53', expires_at: expires,
+      message: ['Zyronix Nexus sign-in v1', 'Origin: ' + origin, 'Stellar Testnet network ID: ' + network,
+        'Public key: ' + address, 'Nonce: ' + nonce, 'Expires (Unix seconds): ' + expires].join('\n') };
+  }
+  const challenge = request(Math.floor(Date.now()/1000) + 120);
+  let signed = 0;
+  const wallet = {
+    async account() { return address; },
+    async signMessage(message, options) {
+      signed++;
+      assert.equal(message, challenge.message);
+      assert.deepEqual(options, { address, networkPassphrase: Networks.TESTNET });
+      return { signerAddress: address, signedMessage: new Uint8Array(64) };
+    },
+  };
+  for (const key of Object.keys(challenge)) {
+    await assert.rejects(signLogin({ ...challenge, [key]: 'changed' }, address, origin, wallet), /Unexpected/);
+  }
+  await assert.rejects(signLogin(request(1), address, origin, wallet), /expired/);
+  assert.equal(signed, 0);
+  assert.equal(await signLogin(challenge, address, origin, wallet), Buffer.alloc(64).toString('base64'));
+  assert.equal(signed, 1);
+  const sign = wallet.signMessage;
+  wallet.signMessage = async (...args) => {
+    wallet.account = async () => Keypair.random().publicKey();
+    return sign(...args);
+  };
+  await assert.rejects(signLogin(challenge, address, origin, wallet), /Select the account/);
 });

@@ -1,4 +1,12 @@
-# Development status — December 30, 2026
+# Development status — December 31, 2026
+
+## V10 Nexus sign-in and certificate checks
+
+Nexus supports Freighter SEP-53 login and read-only verification on saved
+Atlas16 certificate cards. The browser reuses the Core V2 checks and keeps
+policy results separate from issuance history. The browser test uses an
+ephemeral signer and a simulated extension transport. Native Atlas16 proving
+and a real extension approval exercise remain separate tasks.
 
 ## V10 wallet certification
 

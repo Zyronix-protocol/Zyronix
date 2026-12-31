@@ -1,10 +1,10 @@
-import { getNetworkDetails, requestAccess, signTransaction } from "@stellar/freighter-api";
+import { getNetworkDetails, requestAccess, signMessage, signTransaction } from "@stellar/freighter-api";
 import { Networks, rpc, StrKey } from "@stellar/stellar-sdk";
 import { BlsClient } from "../../../sdk/typescript/src/bls.js";
 import { buildOperation, hex, requiresRestoration } from "../../../sdk/typescript/src/index.js";
 import { inspectPublicProof } from "../../../sdk/typescript/src/artifacts.js";
 import { confirmWalletSignature, certificateFromResult } from "../../../apps/website/studio-client.js";
-import { ATLAS_RELATION, digest, checkIssuance } from "../../../apps/website/evaluation-evidence.mjs";
+import { ATLAS_RELATION, digest, checkIssuance, inspectReference, verifyReference, readIssuance } from "../../../apps/website/evaluation-evidence.mjs";
 
 function check(ok, message) {
   if (!ok) throw Error(message);
@@ -113,4 +113,41 @@ export async function confirm(pins, vector, hash, client = new BlsClient(pins.is
   await client.assertIssuer(pins.wasm);
   return {ledger:cert.issued_at, revoked:cert.revoked, fields:{issuer:pins.issuer, profile_id:pins.profile,
     subject:pins.subject, nonce_hex:pins.nonce, certificate_id:id, transaction_hash:hash}};
+}
+
+export async function signLogin(challenge, address, origin, wallet = {account, signMessage}) {
+  const network = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(Networks.TESTNET))));
+  const {challenge_id: nonce, expires_at: expires} = challenge;
+  const expected = [
+    "Zyronix Nexus sign-in v1", "Origin: " + origin, "Stellar Testnet network ID: " + network,
+    "Public key: " + address, "Nonce: " + nonce, "Expires (Unix seconds): " + expires,
+  ].join("\n");
+  check(StrKey.isValidEd25519PublicKey(address) && challenge.account === address &&
+    challenge.origin === origin && challenge.network_id === network && challenge.signing_method === "stellar-sep-53" &&
+    typeof nonce === "string" && /^[0-9a-f]{64}$/.test(nonce) && Number.isSafeInteger(expires) &&
+    challenge.message === expected, "Unexpected sign-in request. Request a new challenge.");
+  async function recheck() {
+    check(await wallet.account() === address, "Select the account shown in the challenge.");
+    check(expires > Date.now()/1000, "Sign-in expired. Request a new challenge.");
+  }
+  await recheck();
+  const reply = await wallet.signMessage(expected, {address, networkPassphrase: Networks.TESTNET});
+  check(!reply.error && reply.signerAddress === address, "Freighter declined or changed the signer.");
+  await recheck();
+  const signature = reply.signedMessage instanceof Uint8Array && reply.signedMessage.length === 64
+    ? btoa(String.fromCharCode(...reply.signedMessage)) : reply.signedMessage;
+  check(typeof signature === "string" && /^[A-Za-z0-9+/]{86}==$/.test(signature) &&
+    btoa(atob(signature)) === signature, "Freighter returned an invalid signature.");
+  return signature;
+}
+
+export async function checkSavedCertificate(reference, vector, pins, source) {
+  check(StrKey.isValidEd25519PublicKey(source) && StrKey.isValidContract(pins.issuer) &&
+    (StrKey.isValidEd25519PublicKey(pins.subject) || StrKey.isValidContract(pins.subject)),
+    "Check the issuer and independently expected subject.");
+  await inspectReference(reference, vector, pins, inspectPublicProof);
+  const client = new BlsClient(pins.issuer, source);
+  const result = await verifyReference(client, reference, vector, pins);
+  const issuance = await readIssuance(client, reference, vector, result.cert);
+  return {...result, issuance};
 }

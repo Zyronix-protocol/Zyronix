@@ -1,5 +1,30 @@
 # Nexus application API v1
 
+## Sign in with Freighter
+
+Build the browser module with `npm ci && npm run nexus:build` before starting
+Nexus. Open `/studio/agents` using the configured origin. Choose **Connect
+Freighter on Testnet**, review the exact challenge, and choose **Sign in with
+Freighter**. The message names the origin, account, Testnet network ID,
+single-use nonce and expiry. Only approve the expected sign-in message.
+A separate approval is needed to submit a transaction. Manual SEP-53
+signature entry remains available. Never paste a private key.
+
+## Check an existing certificate from an evaluation
+
+Open **Proof and certificate references**, load the saved references and
+choose **Check certificate and policy on Testnet**. Supply the original
+public vector and independently obtained issuer, WASM hash, expected
+subject and policy ID. The signed-in public account is the simulation source.
+No wallet approval or transaction submission is needed. The public vector
+is checked locally against the saved digests before querying Testnet.
+
+The result distinguishes the current policy simulation from historical
+transaction availability. Missing history leaves issuance unconfirmed.
+If ledger entries need restoration, ask the issuer operator to restore
+them before retrying. An incomplete check grants no authorization.
+The observations are temporary and never overwrite the saved record.
+
 ## Certify a saved Atlas16 evaluation on Testnet
 
 Run `npm ci` and `npm run nexus:build` from the repository root before

@@ -2,6 +2,8 @@
 
 ## Unreleased — V10 evaluation workflow
 
+- Added Freighter SEP-53 sign-in and live Testnet policy and issuance checks on saved Nexus certificates.
+
 - Removed historical simulation accounts from live BN254 forms. Edits and privacy clearing invalidate previous certificate and registry results.
 - Added Atlas16 wallet certification, automatic Testnet submission and confirmation, and transaction-hash recovery to saved Nexus evaluations.
 - Removed sample actions and preset identities from Studio, Connect and delegation. Dashboard status now comes from Testnet RPC. Historical proof tools are grouped separately.

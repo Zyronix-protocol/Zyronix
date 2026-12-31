@@ -21,6 +21,36 @@ def exercise(browser, origin, width):
     page.set_default_timeout(5000)
     page.goto(origin + "/studio/agents")
     key = Keypair.random()
+    if width == 390 and Path('dist/nexus/certification.js').is_file():
+        # Exercise Freighter's browser message protocol with an ephemeral SEP-53 signer.
+        requests = []
+        def respond(message):
+            requests.append(message["type"])
+            if message["type"] == "REQUEST_NETWORK_DETAILS":
+                return {"networkDetails": {"networkPassphrase": "Test SDF Network ; September 2015"}}
+            if message["type"] == "REQUEST_ALLOWED_STATUS":
+                return {"isAllowed": True}
+            if message["type"] == "REQUEST_ACCESS":
+                return {"publicKey": key.public_key}
+            if message["type"] == "SUBMIT_BLOB":
+                assert message["accountToSign"] == key.public_key
+                assert message["blob"].startswith("Zyronix Nexus sign-in v1\nOrigin: " + origin + "\n")
+                return {"signedBlob": base64.b64encode(key.sign_message(message["blob"])).decode(),
+                        "signerAddress": key.public_key}
+            raise AssertionError(message["type"])
+        page.expose_function("testFreighter", respond)
+        page.evaluate("""() => window.addEventListener('message', async ({source, data}) => {
+          if (source !== window || data?.source !== 'FREIGHTER_EXTERNAL_MSG_REQUEST') return;
+          const answer = await window.testFreighter(data);
+          window.postMessage({...answer, source: 'FREIGHTER_EXTERNAL_MSG_RESPONSE', messagedId: data.messageId}, location.origin);
+        })""")
+        page.click('#wallet-connect')
+        expect(page.locator('#message')).to_contain_text(key.public_key)
+        page.click('#wallet-login')
+        expect(page.locator('#workspace')).to_be_visible()
+        assert requests.count("SUBMIT_BLOB") == 1
+        page.click('#logout')
+        expect(page.locator('#login')).to_be_visible()
     page.fill('[name=account]', key.public_key)
     page.locator('[name=account]').press('Enter')
     page.wait_for_selector('#message:visible')
@@ -162,6 +192,28 @@ def exercise(browser, origin, width):
     atlas.get_by_text('Proof and certificate references').click()
     atlas.get_by_role('button', name='Load saved references').click()
     expect(atlas).to_contain_text('Current status unknown')
+    if Path('dist/nexus/certification.js').is_file():
+        check = atlas.locator('.certificate-check')
+        check.locator('summary').click()
+        for name, value in {'issuer': receipt['contract'], 'policy': receipt['policy'],
+                            'wasm': '0' * 64, 'subject': key.public_key}.items():
+            target = check.locator(f'[name={name}]')
+            expect(target).to_have_value('')
+            target.fill(value)
+        check.locator('[name=vector]').set_input_files('tools/verify/fixtures/bls-v10-testnet/vector.json')
+        check.locator('button').click()
+        expect(check.get_by_role('status')).to_contain_text('independently specified issuer')
+        check.locator('[name=subject]').fill(receipt['source'])
+        expect(check.get_by_role('status')).to_contain_text('No current verification')
+        reads.clear()
+        page.route('https://soroban-testnet.stellar.org/**', refuse_rpc)
+        with page.expect_request('https://soroban-testnet.stellar.org/**'):
+            check.locator('button').click()
+        expect(check.get_by_role('status')).to_contain_text('Do not authorize')
+        assert reads and set(reads) <= {'getNetwork', 'getLedgerEntries'}
+        expect(check.locator('dl')).to_be_hidden()
+        page.unroute('https://soroban-testnet.stellar.org/**', refuse_rpc)
+        check.locator('summary').click()
     with page.expect_download() as download:
         atlas.get_by_role('button', name='Download certificate reference').click()
     reference = json.loads(download.value.path().read_text())
