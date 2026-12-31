@@ -70,7 +70,7 @@ export async function prepare(pins, draft, proof, vector, client = new BlsClient
   const tx = rpc.assembleTransaction(draftTx, sim).build();
   const fee = Number(tx.fee);
   check(Number.isSafeInteger(fee) && fee > 0 && fee <= 10000000, "Maximum Testnet fee exceeds the 1 XLM limit.");
-  return {client, pins, vector, op, tx, expected, fee};
+  return {client, pins, vector, op, tx, expected, fee, hash:hex(tx.hash())};
 }
 
 export async function submit(review, guard, remember, wallet = {account, signTransaction}) {

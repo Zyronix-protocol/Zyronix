@@ -2,6 +2,7 @@
 
 ## Unreleased — V10 evaluation workflow
 
+- Download an Atlas16 transaction recovery file before signing and resume confirmation on another device with independently supplied issuer details.
 - Generate Atlas16 proofs in the Nexus browser workspace, check them against saved commitments and continue to Freighter certification without reselecting the vector.
 
 - Added Freighter SEP-53 sign-in and live Testnet policy and issuance checks on saved Nexus certificates.

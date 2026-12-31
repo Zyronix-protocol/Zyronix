@@ -528,6 +528,29 @@ function localAtlas(parent, draft, pins, context, active) {
   });
 }
 
+// The download is a recovery hint, never an issuer trust source or receipt.
+function recoveryFile(draft, proof, pins, hash, vector) {
+  return {format:'nexus-atlas16-testnet-recovery-v1', evaluation:draft.id, proof:proof.proof_id,
+    subject:pins.subject, issuer:pins.issuer, profile:pins.profile, nonce:pins.nonce,
+    transaction:hash, vector:publicVector(vector, draft)};
+}
+
+async function readRecovery(file, draft, proof, fields, subject) {
+  const invalid = 'Choose a Testnet recovery file for this account, evaluation, issuer and profile.';
+  if (!file.size || file.size > 128 * 1024) throw Error(invalid);
+  let data;
+  try { data = JSON.parse(await file.text()); } catch { throw Error(invalid); }
+  if (!exactKeys(data, ['format','evaluation','proof','subject','issuer','profile','nonce','transaction','vector']) ||
+      data.format !== 'nexus-atlas16-testnet-recovery-v1' || data.evaluation !== draft.id ||
+      data.proof !== proof.proof_id || data.subject !== subject || data.issuer !== fields.issuer.value ||
+      data.profile !== fields.profile.value ||
+      ![data.transaction,data.nonce].every(v => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v)))
+    throw Error(invalid);
+  if (fields.hash.value && fields.hash.value !== data.transaction)
+    throw Error('Different pending transaction. Check the existing hash before switching files.');
+  return data;
+}
+
 function walletPanel(parent, draft, proof, proofPath, generated) {
   const panel = document.createElement('details');
   panel.className = 'wallet-panel';
@@ -537,11 +560,19 @@ function walletPanel(parent, draft, proof, proofPath, generated) {
       <label>Issuer contract<input name="issuer" required pattern="C[A-Z2-7]{55}" maxlength="56"></label>
       <label>Expected issuer WASM SHA-256<input name="wasm" required pattern="[a-f0-9]{64}" maxlength="64"></label>
       <label>Admitted profile ID<input name="profile" required pattern="[a-f0-9]{64}" maxlength="64"></label>
+      <label class="resume">Resume from a Testnet recovery file (optional)
+        <input name="recovery" type="file" accept="application/json,.json">
+        This replaces the nonce and vector below. Confirmation never requests a signature.
+      </label>
       <label class="proof-only">Original proof nonce<input name="nonce" pattern="[a-f0-9]{64}" maxlength="64"></label>
       <label class="proof-only">Original public vector JSON<input name="publicProof" type="file" accept="application/json,.json"></label>
       <label class="proof-only">Existing transaction hash for recovery (optional)<input name="hash" pattern="[a-f0-9]{64}" maxlength="64"></label>
       <button type="submit"></button>
     </form>
+    <div class="backup" hidden>
+      <button type="button">Download recovery file</button>
+      <p>Includes your public proof and transaction hash. Keep it private until submission. It does not establish issuance.</p>
+    </div>
     <div class="review" hidden><dl></dl><button type="button" hidden>Approve in Freighter and submit</button></div>
     <p role="status" aria-live="polite"></p><a hidden target="_blank" rel="noopener noreferrer"></a>`;
   parent.append(panel);
@@ -556,6 +587,13 @@ function walletPanel(parent, draft, proof, proofPath, generated) {
   const current = generation;
   const subject = session.account;
   const org = organizationPath();
+  const backup = panel.querySelector('.backup');
+  fields.recovery.closest('label').hidden = !proof || Boolean(generated);
+  function offerBackup(pins, hash, vector) {
+    const payload = recoveryFile(draft, proof, pins, hash, vector);
+    backup.querySelector('button').onclick = () => downloadJson('atlas16-' + hash + '.json', payload);
+    backup.hidden = false;
+  }
   let prepared;
   const storageKey = proof && ['zyronix-pending', subject, draft.id, proof.proof_id].join(':');
   summary.textContent = proof ? 'Certify with Freighter' : 'Generate an Atlas16 proof';
@@ -573,10 +611,14 @@ function walletPanel(parent, draft, proof, proofPath, generated) {
   function reset() {
     prepared = null;
     panel.querySelector(':scope > .atlas-local')?.remove();
-    review.hidden = sign.hidden = link.hidden = true;
+    review.hidden = sign.hidden = link.hidden = backup.hidden = true;
+    backup.querySelector('button').onclick = null;
+    const recovering = Boolean(fields.recovery.files.length);
+    fields.publicProof.disabled = fields.nonce.disabled = recovering;
+    fields.hash.readOnly = recovering;
     notice.textContent = '';
     submitButton.textContent = !proof ? 'Connect and derive context' :
-      fields.hash.value ? 'Check confirmation and save' : 'Connect and simulate';
+      recovering || fields.hash.value ? 'Check confirmation and save' : 'Connect and simulate';
   }
   function remember(hash) {
     fields.hash.value = hash;
@@ -642,8 +684,10 @@ function walletPanel(parent, draft, proof, proofPath, generated) {
     reset();
     execute(async () => {
       const tools = await walletTools();
-      const hash = fields.hash.value;
-      const nonce = proof ? fields.nonce.value : Array.from(crypto.getRandomValues(new Uint8Array(32)),
+      const recovery = fields.recovery.files[0];
+      const resume = recovery && await readRecovery(recovery, draft, proof, fields, subject);
+      const hash = resume?.transaction ?? fields.hash.value;
+      const nonce = proof ? (resume?.nonce ?? fields.nonce.value) : Array.from(crypto.getRandomValues(new Uint8Array(32)),
         byte => byte.toString(16).padStart(2,'0')).join('');
       const pins = tools.binding({issuer:fields.issuer.value, wasm:fields.wasm.value, profile:fields.profile.value, nonce}, subject);
       if (!proof) {
@@ -655,8 +699,8 @@ function walletPanel(parent, draft, proof, proofPath, generated) {
         return 'Testnet context ready. Keep the nonce for recovery.';
       }
       const file = fields.publicProof.files[0];
-      if (!generated && (!file?.size || file.size > 128 * 1024)) throw Error('Choose the original public vector up to 128 KiB.');
-      const vector = generated?.vector ?? publicVector(JSON.parse(await file.text()), draft);
+      if (!generated && !resume && (!file?.size || file.size > 128 * 1024)) throw Error('Choose the original public vector up to 128 KiB.');
+      const vector = generated?.vector ?? publicVector(resume ? resume.vector : JSON.parse(await file.text()), draft);
       await tools.validateVector(vector, proof, draft);
       await guard();
       // Refuse mismatched version pins before asking the subject to pay a fee.
@@ -669,12 +713,16 @@ function walletPanel(parent, draft, proof, proofPath, generated) {
       active();
       if (hash) {
         remember(hash);
-        return persist(await tools.confirm(pins, vector, hash));
+        offerBackup(pins, hash, vector);
+        const result = await tools.confirm(pins, vector, hash);
+        await guard();
+        return persist(result);
       }
       if (await tools.account() !== subject) throw Error('Select your Nexus account in Freighter.');
       const candidate = await tools.prepare(pins,draft,proof,vector);
       active();
       prepared = candidate;
+      offerBackup(pins, candidate.hash, vector);
       render([['Operation','Certify Atlas16 · Stellar Testnet'],['Subject',subject],['Issuer',pins.issuer],
         ['Profile',pins.profile],['Nonce',nonce],['Public minimum',proof.metric + ' / ' + draft.row_count],
         ['Proof SHA-256',proof.proof_id],['Expected certificate',candidate.expected],
@@ -691,7 +739,10 @@ function walletPanel(parent, draft, proof, proofPath, generated) {
     sign.hidden = true;
     execute(async () => {
       const tools = await walletTools();
-      return persist(await tools.submit(candidate,guard,remember));
+      return persist(await tools.submit(candidate,guard,hash => {
+        remember(hash);
+        offerBackup(candidate.pins, hash, candidate.vector);
+      }));
     });
   };
 }

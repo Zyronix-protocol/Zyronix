@@ -158,6 +158,36 @@ def exercise(browser, origin, width, proving=None):
         assert reads and set(reads) <= {'getNetwork', 'getLedgerEntries'}
         expect(wallet.locator('[name=hash]')).to_have_value(receipt['transactions']['certify']['hash'])
         expect(wallet.get_by_role('button', name='Approve in Freighter and submit')).to_be_hidden()
+        with page.expect_download() as saved:
+            wallet.get_by_role('button', name='Download recovery file').click()
+        bundle = json.loads(saved.value.path().read_text())
+        assert set(bundle) == {'format', 'subject', 'issuer', 'profile', 'proof', 'evaluation',
+                               'transaction', 'nonce', 'vector'}
+        assert bundle['vector'] == json.loads(Path('tools/verify/fixtures/bls-v10-testnet/vector.json').read_text())
+        for field in ('nonce', 'hash'):
+            wallet.locator(f'[name={field}]').fill('')
+        wallet.locator('[name=publicProof]').set_input_files([])
+        recovery = wallet.locator('[name=recovery]')
+        def choose(data):
+            recovery.set_input_files({'name': 'resume.json', 'mimeType': 'application/json',
+                                      'buffer': json.dumps(data).encode()})
+        reads.clear()
+        for change in ({'subject': Keypair.random().public_key}, {'evaluation': 'different'},
+                       {'transaction': ''}, {'wasm': '0' * 64}, {'profile': 'f' * 64}):
+            choose({**bundle, **change})
+            wallet.get_by_role('button', name='Check confirmation and save').click()
+            expect(wallet.get_by_role('status')).to_contain_text('Choose a Testnet recovery file')
+            expect(wallet.get_by_role('button', name='Approve in Freighter and submit')).to_be_hidden()
+        assert not reads
+        choose(bundle)
+        with page.expect_request('https://soroban-testnet.stellar.org/**', timeout=15000):
+            wallet.get_by_role('button', name='Check confirmation and save').click()
+        expect(wallet.get_by_role('status')).to_contain_text('without signing')
+        assert reads and set(reads) <= {'getNetwork', 'getLedgerEntries'}
+        expect(wallet.locator('[name=hash]')).to_have_value(bundle['transaction'])
+        expect(wallet.locator('[name=hash]')).not_to_be_editable()
+        recovery.set_input_files([])
+        expect(wallet.locator('[name=hash]')).to_be_editable()
         page.unroute('https://soroban-testnet.stellar.org/**', refuse_rpc)
         wallet.locator('summary').click()
     atlas.get_by_text('Attach an existing receipt manually').click()

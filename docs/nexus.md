@@ -59,6 +59,12 @@ cannot write to an organization.
    admitted verification key and context, then simulates certification.
 5. Check the public threshold, account, issuer, profile, expected certificate,
    expiry and maximum fee. The client refuses fees above 1 Testnet XLM.
+   Before approving, use **Download recovery file** to retain the public
+   vector, evaluation and proof identifiers, subject, issuer, profile, nonce
+   and transaction hash. Each simulation can produce a new hash. Keep the file
+   for the exact review you sign. This file can expose links between your
+   workspace and wallet. Store it privately. It contains no witness, proving
+   key, signed envelope or session token. A download does not prove submission.
    **Approve in Freighter and submit** requires an explicit signature.
    After approval the browser checks the signed envelope, sends it once
    and polls Testnet. The invocation and public proof become public.
@@ -66,7 +72,13 @@ cannot write to an organization.
    proof, re-enter the pins and vector, supply the hash and choose **Check
    confirmation and save**. This only reads the chain and links the result.
    The tab retains the pending hash in session storage when available.
-   Check the original transaction before preparing any replacement.
+   Alternatively, reopen the proof as the same account, enter the independently
+   trusted issuer, WASM hash and profile, select your recovery file and choose
+   **Check confirmation and save**. Imported files cannot set the trust pins.
+   The file replaces the nonce and vector inputs. A different pending hash
+   blocks import. Check the original transaction before clearing that hash or
+   preparing a replacement. After RPC history expires, confirmation may be
+   unavailable. Verify current authorization separately.
 
 To exercise browser proving locally, install the Nexus browser test
 dependencies and `experiments/bls12-381/requirements.txt`, then run

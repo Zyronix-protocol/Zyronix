@@ -1,5 +1,14 @@
 # Development status — December 31, 2026
 
+## V10 portable Atlas16 recovery
+
+The Nexus transaction review now offers a local recovery download before
+signing. Reopen the saved proof with the same account and supply trusted
+pins to check the transaction without signing again. Browser tests at 390
+and 1280 pixels cover download, mismatched files and returning to the
+read-only RPC path after an interruption. They stop at the RPC boundary.
+See [Nexus](nexus.md) for disclosure and retention limits.
+
 ## V10 in-browser Atlas16 proving
 
 Nexus now runs the existing experimental BLS12-381 Atlas16 circuit in a
