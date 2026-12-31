@@ -1,12 +1,31 @@
 # Development status — December 31, 2026
 
+## V10 in-browser Atlas16 proving
+
+Nexus now runs the existing experimental BLS12-381 Atlas16 circuit in a
+single-use browser worker. Build both client modules with
+`npm run nexus:workspace`. Owners and editors with matching commitments,
+a private witness and a trusted profile's compressed proving key can
+generate, download, save and review a proof without a native prover CLI.
+Setup and profile admission are still separate. The local proof check,
+Testnet admission, wallet approval, issuance and current policy decision
+are separate steps. See [the Nexus instructions](nexus.md).
+
+On December 31 a disposable Testnet exercise used the Chromium worker with
+a fresh development key and a contract-derived context. A signing adapter
+submitted the proof. [Issuance](https://stellar.expert/explorer/testnet/tx/fea68137236ff9adaf6cd0770c80e44424a711023fc415f234542c677b4c92a4)
+confirmed at ledger 6540886. Recovery matched without resubmission, the
+[policy gate](https://stellar.expert/explorer/testnet/tx/2a141f7aabd646364bae306743b80fd386c85e10b953cee0dac3f965c6383535)
+accepted the certificate and [revocation](https://stellar.expert/explorer/testnet/tx/286def7ab6780ac1f90fc92bb65a9d6309c6dd4cb8d47774aca17d471519789d)
+at ledger 6540892 blocked subsequent use. This was a separate integration
+exercise from the temporary Nexus workspace test.
+
 ## V10 Nexus sign-in and certificate checks
 
 Nexus supports Freighter SEP-53 login and read-only verification on saved
 Atlas16 certificate cards. The browser reuses the Core V2 checks and keeps
 policy results separate from issuance history. The browser test uses an
-ephemeral signer and a simulated extension transport. Native Atlas16 proving
-and a real extension approval exercise remain separate tasks.
+ephemeral signer and a simulated extension transport. Interactive approval with a real extension remains a separate check.
 
 ## V10 wallet certification
 

@@ -13,7 +13,7 @@ from stellar_sdk import Keypair
 from services.nexus.api import LocalHandler, Nexus
 
 
-def exercise(browser, origin, width):
+def exercise(browser, origin, width, proving=None):
     context = browser.new_context(viewport={"width": width, "height": 900})
     page = context.new_page()
     errors = []
@@ -96,7 +96,7 @@ def exercise(browser, origin, width):
     expect(page.locator('#notice')).to_contain_text('already has an evaluation')
     # Use the real V10 public proof's commitments for a distinct version-pinned draft.
     vector = json.loads(Path("tools/verify/fixtures/bls-v10-testnet/vector.json").read_text())
-    evaluation = vector["evaluation"]
+    evaluation = proving["commitments"] if proving else vector["evaluation"]
     page.fill('#model-create [name=name]', 'Atlas model')
     page.fill('#model-create [name=commitment_hex]', evaluation["model_commitment"])
     page.click('#model-create button')
@@ -118,6 +118,12 @@ def exercise(browser, origin, width):
         "format": "nexus-commitments-v1", "draft_id": atlas.locator('code').inner_text(),
         "relation": "AtlasThreshold", "model_commitment": evaluation["model_commitment"], "benchmark_commitment": evaluation["benchmark_commitment"],
     }
+    if proving:
+        from services.nexus.atlas_smoke import prove_in_browser
+        prove_in_browser(page, atlas, origin, key.public_key, proving)
+        assert not errors, errors
+        context.close()
+        return
     # Save the public vector reference and attach the historical, revoked Testnet receipt.
     atlas.get_by_text('Proof and certificate references').click()
     atlas.locator('[name=public_vector]').set_input_files('tools/verify/fixtures/bls-v10-testnet/vector.json')

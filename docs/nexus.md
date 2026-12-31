@@ -27,32 +27,54 @@ The observations are temporary and never overwrite the saved record.
 
 ## Certify a saved Atlas16 evaluation on Testnet
 
-Run `npm ci` and `npm run nexus:build` from the repository root before
-starting the local workspace. Rebuild after updating the client. The bundle
+Install the Rust target with `rustup target add wasm32-unknown-unknown`.
+Run `npm ci` and `npm run nexus:workspace` at the repository root before
+starting the local workspace. This builds the wallet bundle and the Atlas16
+worker's WebAssembly module. The JS-only `nexus:build` command still supports
+installations that import externally generated public vectors. Rebuild after updating the client. The bundle
 is served by Nexus at the same origin as the workspace. A static site alone
 cannot write to an organization.
 
 1. Sign in at `/studio/agents` as an owner or editor. Select the same
    funded Testnet G account in Freighter. Use only non-sensitive test inputs
    and independently trusted issuer, WASM and admitted profile identifiers.
-2. Open a sixteen-row AtlasThreshold evaluation. **Get a proving context
-   from Testnet** checks the admitted commitments and returns a fresh nonce
-   and context. Save the nonce. Use this context in the native Atlas16
-   prover with the corresponding proving key. Keep the witness and keys local.
-3. Save the public proof reference. Open **Certify with Freighter** on
-   that proof. Enter the pins and original nonce and choose the same public
-   vector. The browser compares the digests and commitments, checks the
+2. Open **Generate an Atlas16 proof** on a sixteen-row AtlasThreshold
+   evaluation with both commitments. Supply independently trusted issuer,
+   WASM and profile identifiers. **Connect and derive context** checks the
+   admitted commitments and generates a fresh nonce. Starting over creates
+   a different context.
+3. Select the original private Atlas16 witness JSON (up to 128 KiB), the
+   compressed proving key for the admitted profile (up to 64 MiB), and the
+   minimum correct count from 1 to 16. **Generate local proof** uses a
+   single-use worker with network access disabled. The browser verifies
+   the proof with the supplied key and checks the saved commitments. Cancel
+   or edit an input to discard the current job. Jobs time out after five
+   minutes. Download the public vector and context with its nonce before
+   leaving. Treat both as linkable public artifacts.
+4. **Save public proof and continue** rechecks the verification key against
+   the admission and sends the public vector to Nexus. The certification
+   panel reuses the vector and nonce. To resume after a reload, load the
+   saved references, open **Certify with Freighter** and supply the original
+   public vector and pins including the nonce. The browser compares the digests and commitments, checks the
    admitted verification key and context, then simulates certification.
-4. Check the public threshold, account, issuer, profile, expected certificate,
+5. Check the public threshold, account, issuer, profile, expected certificate,
    expiry and maximum fee. The client refuses fees above 1 Testnet XLM.
    **Approve in Freighter and submit** requires an explicit signature.
    After approval the browser checks the signed envelope, sends it once
    and polls Testnet. The invocation and public proof become public.
-5. Keep the transaction hash. If polling or saving fails, reopen the same
+6. Keep the transaction hash. If polling or saving fails, reopen the same
    proof, re-enter the pins and vector, supply the hash and choose **Check
    confirmation and save**. This only reads the chain and links the result.
    The tab retains the pending hash in session storage when available.
    Check the original transaction before preparing any replacement.
+
+To exercise browser proving locally, install the Nexus browser test
+dependencies and `experiments/bls12-381/requirements.txt`, then run
+`cargo build --release --locked --manifest-path experiments/bls12-381/Cargo.toml -p zyronix-bls-prover`
+and `python -m services.nexus.atlas_smoke` after the workspace build.
+The test supplies isolated wallet and context reads, generates a fresh
+key and witness, checks cancellation and malformed keys, independently
+verifies the browser proof and checks exactly what Nexus receives.
 
 Only a matching successful invocation, issuance ledger and certificate can
 complete this wallet flow. Linked metadata alone is not authority. Independently

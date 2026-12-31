@@ -6,7 +6,7 @@ license = "Apache-2.0"
 publish = false
 
 [workspace]
-members = ["prover", "gate", "passport", "delegation", "verified-review"]
+members = ["browser", "prover", "gate", "passport", "delegation", "verified-review"]
 resolver = "2"
 
 [lib]

@@ -2,6 +2,8 @@
 
 ## Unreleased — V10 evaluation workflow
 
+- Generate Atlas16 proofs in the Nexus browser workspace, check them against saved commitments and continue to Freighter certification without reselecting the vector.
+
 - Added Freighter SEP-53 sign-in and live Testnet policy and issuance checks on saved Nexus certificates.
 
 - Removed historical simulation accounts from live BN254 forms. Edits and privacy clearing invalidate previous certificate and registry results.

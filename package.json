@@ -20,6 +20,8 @@
     "mcp": "node dist/packages/mcp-server/src/main.js",
     "connect:demo": "node dist/examples/zyronix-connect-starter/src/main.js offline",
     "review-gate:demo": "node dist/examples/ai-review-gate/src/main.js demo",
+    "nexus:workspace": "npm run nexus:build && npm run nexus:atlas",
+    "nexus:atlas": "node services/nexus/build-atlas.mjs",
     "nexus:build": "esbuild services/nexus/studio/certification.js --bundle --format=esm --platform=browser --target=es2022 --outfile=dist/nexus/certification.js"
   },
   "dependencies": {

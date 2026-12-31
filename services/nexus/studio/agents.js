@@ -64,6 +64,13 @@ async function collection(path) {
   return items;
 }
 
+function explainError(error) {
+  if (error?.code === -32004) return 'Stellar Testnet is busy. Wait a moment and retry the check.';
+  if (error?.message === 'Ledger entries require restoration')
+    return 'The issuer needs archived ledger entries restored. Contact its operator and retry.';
+  return error?.message || 'The operation could not be completed.';
+}
+
 async function run(action) {
   const main = document.querySelector('main');
   if (main.inert) return;
@@ -75,7 +82,7 @@ async function run(action) {
     el('notice').textContent = await action() || '';
   } catch (error) {
     failed = true;
-    el('notice').textContent = error.message;
+    el('notice').textContent = explainError(error);
   } finally {
     main.inert = false;
     // A refresh often removes the button that started the action. Return
@@ -204,10 +211,7 @@ async function refresh() {
   const selectedDrafts = evaluations.filter(item => item.project_id === projectId);
   el('metric-models').textContent = selectedModels.filter(item => item.archived_at === null).length;
   el('metric-benchmarks').textContent = selectedBenchmarks.filter(item => item.archived_at === null).length;
-  el('metric-drafts').textContent = selectedDrafts.filter(item => item.state === 'draft').length;
-  el('metric-proofs').textContent = selectedDrafts.filter(item => item.state !== 'draft').length;
-  el('metric-certs').textContent = selectedDrafts.filter(item => item.state === 'certificate_referenced').length;
-  el('metric-ready').textContent = selectedDrafts.filter(item => item.model_commitment && item.benchmark_commitment).length;
+  updateEvaluationCounts(selectedDrafts);
   el('project-overview').hidden = false;
   showDrafts(selectedModels, selectedBenchmarks, selectedDrafts, roleCanWrite);
   if (!selectedModels.length) el('models').textContent = 'No model records in this project.';
@@ -219,6 +223,19 @@ async function refresh() {
 }
 
 function optional(value) { return value.trim() || null; }
+
+function updateEvaluationCounts(selectedDrafts) {
+  el('metric-drafts').textContent = selectedDrafts.filter(item => item.state === 'draft').length;
+  el('metric-proofs').textContent = selectedDrafts.filter(item => item.state !== 'draft').length;
+  el('metric-certs').textContent = selectedDrafts.filter(item => item.state === 'certificate_referenced').length;
+  el('metric-ready').textContent = selectedDrafts.filter(item => item.model_commitment && item.benchmark_commitment).length;
+}
+
+function describeEvaluation(status, draft) {
+  status.textContent = ({draft: 'Draft', proof_recorded: 'Public proof reference recorded',
+    certificate_referenced: 'Certificate reference saved (not live verified)'})[draft.state] +
+    ' · ' + draft.relation + ' · ' + draft.row_count + ' rows';
+}
 
 function showDrafts(models, benchmarks, drafts, canWrite) {
   for (const [select, items] of [[el('draft-model'), models], [el('draft-benchmark'), benchmarks]]) {
@@ -241,9 +258,8 @@ function showDrafts(models, benchmarks, drafts, canWrite) {
     title.textContent = draft.model_name + ' · v' + draft.model_version + ' · ' +
       draft.benchmark_name + ' · v' + draft.benchmark_version;
     const status = document.createElement('p');
-    status.textContent = ({draft: 'Draft', proof_recorded: 'Public proof reference recorded',
-      certificate_referenced: 'Certificate reference saved (not live verified)'})[draft.state] +
-      ' · ' + draft.relation + ' · ' + draft.row_count + ' rows';
+    status.className = 'evaluation-status';
+    describeEvaluation(status, draft);
     const id = document.createElement('code');
     id.textContent = draft.id;
     card.append(title, status, id);
@@ -278,7 +294,7 @@ function showDrafts(models, benchmarks, drafts, canWrite) {
       };
       card.append(download);
       help.textContent = atlas
-        ? 'Use the native Atlas16 prover to generate a public vector. In Core V2, compare it with this file before reviewing certification. This comparison cannot grant Stellar authorization.'
+        ? 'Generate a proof on this device or import a public vector. Download the commitments for independent comparison in Core V2.'
         : 'Open Proof Studio and attach this file before generating or importing a proof. It includes the draft ID, relation and both public commitments.';
     }
     card.append(help);
@@ -393,7 +409,126 @@ async function walletTools() {
   catch { throw Error('Wallet tools unavailable. Build Nexus with npm run nexus:build and reload.'); }
 }
 
-function walletPanel(parent, draft, proof, proofPath) {
+function localAtlas(parent, draft, pins, context, active) {
+  const section = document.createElement('section');
+  section.className = 'atlas-local';
+  section.innerHTML = `<h4>Prove on this device</h4>
+    <p>Use a trusted Atlas16 proving key for this profile. Only the public minimum and proof are disclosed. Keep the witness and key private.</p>
+    <form class="form-stack" autocomplete="off">
+      <label>Private Atlas16 witness JSON<input type="file" name="witness" required></label>
+      <label>Compressed Atlas16 proving key<input type="file" name="key" required></label>
+      <label>Public minimum correct out of 16<input type="number" min="1" max="16" step="1" name="minimum" required></label>
+      <button type="submit">Generate local proof</button>
+      <button type="button" class="quiet cancel" hidden>Cancel proving</button>
+    </form>
+    <p role="status" aria-live="polite"></p>
+    <div class="form-stack result" hidden>
+      <button type="button" class="quiet vector">Download public vector</button>
+      <button type="button" class="quiet binding">Download public context and nonce</button>
+      <button type="button" class="save">Save public proof and continue</button>
+    </div>`;
+  parent.append(section);
+  const form = section.querySelector('form'), output = section.querySelector('.result');
+  const notice = section.querySelector('[role=status]'), cancel = section.querySelector('.cancel');
+  const start = form.querySelector('[type=submit]');
+  let worker, vector, revision = 0, timer;
+  function stop() {
+    clearTimeout(timer);
+    worker?.terminate();
+    worker = null;
+    start.disabled = false;
+    cancel.hidden = true;
+  }
+  function reset() {
+    revision++;
+    stop();
+    vector = null;
+    output.hidden = true;
+    notice.textContent = '';
+  }
+  const observer = new MutationObserver(() => {
+    if (!section.isConnected) { reset(); observer.disconnect(); }
+  });
+  observer.observe(document.body, {childList:true, subtree:true});
+  form.oninput = reset;
+  cancel.onclick = () => { reset(); form.reset(); notice.textContent = 'Proving cancelled. Private files cleared.'; };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    reset();
+    const id = revision;
+    const valid = () => id === revision && section.isConnected;
+    const {witness, key, minimum} = Object.fromEntries(new FormData(form));
+    function fail(message) {
+      if (!valid()) return;
+      reset();
+      form.reset();
+      notice.textContent = message;
+    }
+    if (!witness.size || witness.size > 128 * 1024 || !key.size || key.size > 64 * 1024 * 1024)
+      return fail('Choose a witness up to 128 KiB and a proving key up to 64 MiB.');
+    start.disabled = true;
+    cancel.hidden = false;
+    notice.textContent = 'Loading the local proof engine…';
+    timer = setTimeout(() => fail('Proving timed out. Retry on a device with more memory.'), 300000);
+    try {
+      const response = await fetch('/studio/atlas.wasm', {mode:'same-origin', redirect:'error'});
+      if (!response.ok) return fail('Local prover unavailable. Build Nexus with npm run nexus:atlas.');
+      if (!valid()) return;
+      const [wasm, secret, pk] = await Promise.all([response.arrayBuffer(), witness.arrayBuffer(), key.arrayBuffer()]);
+      if (!valid()) return;
+      active();
+      worker = new Worker('/studio/atlas-worker.js');
+      worker.onerror = () => fail('Could not start the private proof worker.');
+      worker.onmessage = ({data}) => {
+        if (!valid()) return;
+        stop();
+        form.reset();
+        if (data.error) return fail(data.error);
+        try {
+          active();
+          vector = publicVector(data, draft);
+          if (vector.evaluation.context !== context || vector.evaluation.minimum_correct !== Number(minimum))
+            throw Error('Unexpected proof context or threshold.');
+          notice.textContent = 'Verified locally with the supplied key. Public minimum ' + minimum +
+            ' / 16. Download both files for recovery. Saving rechecks admission and sends only the public vector to Nexus.';
+          output.hidden = false;
+        } catch (error) { fail(error.message); }
+      };
+      notice.textContent = 'Generating and checking your proof locally…';
+      worker.postMessage({wasm, witness:secret, key:pk, minimum:Number(minimum), context}, [wasm, secret, pk]);
+    } catch { fail('Local proving unavailable. Check the browser and selected files.'); }
+  };
+  output.querySelector('.vector').onclick = () => downloadJson('atlas-' + draft.id + '.json', vector);
+  output.querySelector('.binding').onclick = () => downloadJson('atlas-context-' + draft.id + '.json',
+    {evaluation:draft.id, ...pins, context});
+  output.querySelector('.save').onclick = () => run(async () => {
+    active();
+    const tools = await walletTools();
+    if (await tools.context(pins, draft, vector.key) !== context) throw Error('The Testnet context changed. Start again.');
+    active();
+    const path = organizationPath() + '/evaluations/' + draft.id + '/proofs';
+    const proof = await api(path, {vector});
+    active();
+    await tools.validateVector(vector, proof, draft);
+    form.hidden = true;
+    output.querySelector('.save').hidden = true;
+    notice.textContent = 'Proof reference saved. Review the transaction below before signing.';
+    walletPanel(section, draft, proof, path, {pins, vector});
+    try {
+      const drafts = await collection(organizationPath() + '/evaluations');
+      active();
+      const saved = drafts.find(item => item.id === draft.id);
+      if (!saved) throw Error('Evaluation unavailable.');
+      updateEvaluationCounts(drafts.filter(item => item.project_id === draft.project_id));
+      describeEvaluation(section.closest('article').querySelector('.evaluation-status'), saved);
+    } catch {
+      return 'Proof saved. Refresh the workspace to update the counts.';
+    }
+    return 'Proof saved. Certification still needs wallet approval.';
+  });
+}
+
+function walletPanel(parent, draft, proof, proofPath, generated) {
   const panel = document.createElement('details');
   panel.className = 'wallet-panel';
   panel.innerHTML = `<summary></summary>
@@ -423,11 +558,21 @@ function walletPanel(parent, draft, proof, proofPath) {
   const org = organizationPath();
   let prepared;
   const storageKey = proof && ['zyronix-pending', subject, draft.id, proof.proof_id].join(':');
-  summary.textContent = proof ? 'Certify with Freighter' : 'Get a proving context from Testnet';
+  summary.textContent = proof ? 'Certify with Freighter' : 'Generate an Atlas16 proof';
   for (const label of form.querySelectorAll('.proof-only')) label.hidden = !proof;
-  fields.nonce.required = fields.publicProof.required = Boolean(proof);
+  fields.nonce.required = Boolean(proof);
+  fields.publicProof.required = Boolean(proof && !generated);
+  if (generated) {
+    panel.open = true;
+    for (const name of ['issuer','wasm','profile','nonce']) {
+      fields[name].value = generated.pins[name];
+      fields[name].readOnly = true;
+    }
+    fields.publicProof.closest('label').hidden = true;
+  }
   function reset() {
     prepared = null;
+    panel.querySelector(':scope > .atlas-local')?.remove();
     review.hidden = sign.hidden = link.hidden = true;
     notice.textContent = '';
     submitButton.textContent = !proof ? 'Connect and derive context' :
@@ -486,7 +631,7 @@ function walletPanel(parent, draft, proof, proofPath) {
       try { return await task(); }
       catch (error) {
         const recovery = proof && fields.hash.value ? ' Keep the hash and check confirmation again without signing.' : '';
-        const message = (error?.message || 'Testnet or Freighter is unavailable.') + recovery;
+        const message = explainError(error) + recovery;
         notice.textContent = message;
         return message;
       }
@@ -506,11 +651,12 @@ function walletPanel(parent, draft, proof, proofPath) {
         const context = await tools.context(pins, draft);
         active();
         render([['Subject',subject],['Nonce',nonce],['Context',context]]);
-        return 'Use the context in your native Atlas16 prover. Keep the nonce for certification.';
+        localAtlas(panel, draft, pins, context, active);
+        return 'Testnet context ready. Keep the nonce for recovery.';
       }
       const file = fields.publicProof.files[0];
-      if (!file?.size || file.size > 128 * 1024) throw Error('Choose the original public vector up to 128 KiB.');
-      const vector = publicVector(JSON.parse(await file.text()), draft);
+      if (!generated && (!file?.size || file.size > 128 * 1024)) throw Error('Choose the original public vector up to 128 KiB.');
+      const vector = generated?.vector ?? publicVector(JSON.parse(await file.text()), draft);
       await tools.validateVector(vector, proof, draft);
       await guard();
       // Refuse mismatched version pins before asking the subject to pay a fee.
@@ -612,8 +758,7 @@ function verificationPanel(row, reference) {
         if (!active()) return;
         notice.textContent = 'Verification incomplete. Do not authorize. ' +
           (error instanceof SyntaxError ? 'Choose valid public JSON.' :
-            error.message === 'Ledger entries require restoration' ?
-              'The issuer needs archived ledger entries restored. Contact its operator and retry.' : error.message);
+            explainError(error));
       }
       return 'Certificate check finished. Review the result on the evaluation.';
     });

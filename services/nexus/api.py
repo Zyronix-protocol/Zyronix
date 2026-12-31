@@ -227,20 +227,30 @@ class Nexus:
             if query:
                 raise ApiError(400, "invalid_query", "This endpoint does not accept query parameters")
             return 200, self.status(path), ()
-        if method == "GET" and path in ("/studio/certification.js", "/zyronix.webp") and not query:
+        if method == "GET" and path in ("/studio/certification.js", "/studio/atlas.wasm", "/zyronix.webp") and not query:
             root = Path(__file__).resolve().parents[2]
-            if path == "/zyronix.webp":
+            if path == "/studio/atlas.wasm":
+                asset, mime = root / "dist/nexus/atlas.wasm", "application/wasm"
+            elif path == "/zyronix.webp":
                 asset, mime = root / "assets/brand/zyronix.webp", "image/webp"
             else:
                 asset, mime = root / "dist/nexus/certification.js", "text/javascript; charset=utf-8"
             if not asset.is_file():
+                if path == "/studio/atlas.wasm":
+                    raise ApiError(503, "asset_unavailable", "Build Atlas16 with npm run nexus:atlas")
                 raise ApiError(503, "asset_unavailable", "Build the local workspace with npm run nexus:build")
             return 200, asset.read_bytes(), (("Content-Type", mime), ("Referrer-Policy", "no-referrer"))
+        if method == "GET" and path == "/studio/atlas-worker.js" and not query:
+            return 200, (Path(__file__).parent / "studio/atlas-worker.js").read_bytes(), (
+                ("Content-Type", "text/javascript; charset=utf-8"),
+                ("Content-Security-Policy", "default-src 'none'; script-src 'wasm-unsafe-eval'; connect-src 'none'"),
+                ("Referrer-Policy", "no-referrer"),
+            )
         if method == "GET" and path in STUDIO_ASSETS and not query:
             filename, mime = STUDIO_ASSETS[path]
             return 200, (Path(__file__).parent / "studio" / filename).read_bytes(), (
                 ("Content-Type", mime),
-                ("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; "
+                ("Content-Security-Policy", "default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; "
                  "connect-src 'self' https://soroban-testnet.stellar.org; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"),
                 ("Referrer-Policy", "no-referrer"),
             )

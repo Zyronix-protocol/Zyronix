@@ -47,8 +47,8 @@ export async function profileContext(client, pins, draft, keyHash) {
   return client.blsContext(pins.profile, pins.subject, pins.nonce);
 }
 
-export async function context(pins, draft) {
-  return profileContext(new BlsClient(pins.issuer, pins.subject), pins, draft);
+export async function context(pins, draft, key) {
+  return profileContext(new BlsClient(pins.issuer, pins.subject), pins, draft, key && await digest(key));
 }
 
 export async function prepare(pins, draft, proof, vector, client = new BlsClient(pins.issuer, pins.subject)) {
